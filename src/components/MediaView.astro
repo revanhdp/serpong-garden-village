@@ -1,0 +1,17 @@
+---
+import { embedUrl, photoUrl, type Media } from '@/lib/content'
+interface Props { media: Media; width?: number; height?: number; class?: string }
+const { media, width = 1000, height, class: className } = Astro.props
+const url = media._type === 'video' ? embedUrl(media.url) : undefined
+const image = media._type === 'video' ? photoUrl(media.poster, width, height) : photoUrl(media, width, height)
+---
+{(url || image) && (
+  <figure class:list={['media-view', className]}>
+    {media._type === 'video' && url ? (
+      <iframe src={url} title={media.title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    ) : image && (
+      <img src={image} alt={media._type === 'contentImage' ? media.alt || '' : media.poster?.alt || ''} loading="lazy" decoding="async" />
+    )}
+    {media.caption && <figcaption>{media.caption}</figcaption>}
+  </figure>
+)}

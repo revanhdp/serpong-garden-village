@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from 'astro'
+import { PortableText } from '@portabletext/astro'
+import Layout from '@/layouts/Layout.astro'
+import MediaView from '@/components/MediaView.astro'
+import PortableMedia from '@/components/PortableMedia.astro'
+import { getArticles, photoUrl } from '@/lib/content'
+
+export const getStaticPaths = (async () => (await getArticles()).map((article) => ({
+  params: { slug: article.slug }, props: { article },
+}))) satisfies GetStaticPaths
+
+const { article } = Astro.props
+const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' })
+---
+<Layout title={article.seo?.metaTitle || article.title} description={article.seo?.metaDescription || article.excerpt} image={photoUrl(article.seo?.ogImage || article.coverImage, 1200, 630)} articles>
+  <article class="shell section article-page">
+    <a href="/artikel/" class="text-link">← Semua artikel</a>
+    {article.category && <p class="eyebrow section-label mt-4">{article.category}</p>}
+    <h1 class="mt-4">{article.title}</h1>
+    <p class="mt-4 text-muted-foreground"><time datetime={article.publishedAt}>{date.format(new Date(article.publishedAt))}</time>{article.author && ` · ${article.author}`}</p>
+    {article.coverImage && <MediaView media={article.coverImage} width={1450} />}
+    {article.excerpt && <p class="lead my-5">{article.excerpt}</p>}
+    {article.body && <div class="prose prose-stone">
+      <PortableText value={article.body} components={{ type: { contentImage: PortableMedia, video: PortableMedia } }} />
+    </div>}
+  </article>
+</Layout>

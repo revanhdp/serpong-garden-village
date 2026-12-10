@@ -1,0 +1,18 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import MediaView from '@/components/MediaView.astro'
+import { getArticles } from '@/lib/content'
+const articles = await getArticles()
+---
+<Layout title="Artikel | Serpong Garden Village" articles={articles.length > 0}>
+  <section class="shell section">
+    <div class="section-head"><h1>Artikel</h1></div>
+    {articles.length ? <div class="editorial-grid">
+      {articles.map((article) => <article>
+        {article.coverImage && <MediaView media={article.coverImage} />}
+        <h3><a href={`/artikel/${encodeURIComponent(article.slug)}/`}>{article.title}</a></h3>
+        <p>{article.excerpt}</p>
+      </article>)}
+    </div> : <p>Belum ada artikel yang diterbitkan.</p>}
+  </section>
+</Layout>

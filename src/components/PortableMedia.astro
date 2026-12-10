@@ -1,0 +1,8 @@
+---
+import type { Media } from '@/lib/content'
+import MediaView from './MediaView.astro'
+
+interface Props { node: Media }
+const { node } = Astro.props
+---
+<MediaView media={node} />
