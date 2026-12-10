@@ -1,0 +1,90 @@
+import {defineArrayMember, defineField, defineType} from 'sanity'
+import {HomeIcon} from '@sanity/icons/Home'
+import {StarIcon} from '@sanity/icons/Star'
+import {galleryMembers} from './objects'
+
+export default defineType({
+  name: 'homePage',
+  title: 'Homepage',
+  type: 'document',
+  icon: HomeIcon,
+  fields: [
+    defineField({name: 'headline', type: 'string', validation: (rule) => rule.required()}),
+    defineField({name: 'description', type: 'text', rows: 3}),
+    defineField({
+      name: 'heroImage',
+      title: 'Foto utama',
+      type: 'contentImage',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({name: 'heroVideo', title: 'Video utama (opsional)', type: 'video'}),
+    defineField({
+      name: 'primaryCta',
+      title: 'Tombol utama',
+      type: 'callToAction',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({name: 'secondaryCta', title: 'Tombol kedua', type: 'callToAction'}),
+    defineField({
+      name: 'highlights',
+      title: 'Keunggulan',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          name: 'highlight',
+          title: 'Keunggulan',
+          type: 'object',
+          icon: StarIcon,
+          fields: [
+            defineField({name: 'title', type: 'string', validation: (rule) => rule.required()}),
+            defineField({name: 'description', type: 'text', rows: 2}),
+            defineField({name: 'image', type: 'contentImage'}),
+          ],
+        }),
+      ],
+    }),
+    defineField({
+      name: 'featuredProjects',
+      title: 'Proyek unggulan (sesuai urutan tampil)',
+      type: 'array',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'project'}]})],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: 'featuredUnitTypes',
+      title: 'Tipe unit unggulan',
+      type: 'array',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'unitType'}]})],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({name: 'gallery', title: 'Galeri', type: 'array', of: galleryMembers}),
+    defineField({
+      name: 'promotions',
+      title: 'Promo',
+      type: 'array',
+      of: [defineArrayMember({type: 'promotion'})],
+    }),
+    defineField({
+      name: 'testimonials',
+      title: 'Testimoni',
+      type: 'array',
+      of: [defineArrayMember({type: 'testimonial'})],
+    }),
+    defineField({
+      name: 'faqs',
+      title: 'FAQ',
+      type: 'array',
+      of: [defineArrayMember({type: 'faq'})],
+    }),
+    defineField({
+      name: 'featuredArticles',
+      title: 'Artikel pilihan',
+      type: 'array',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'article'}]})],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({name: 'contactCta', title: 'Ajakan menghubungi sales', type: 'callToAction'}),
+    defineField({name: 'seo', type: 'seo'}),
+  ],
+  preview: {select: {title: 'headline', media: 'heroImage'}},
+})
