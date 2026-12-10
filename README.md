@@ -1,46 +1,33 @@
-# Astro Starter Kit: Basics
+# Serpong Garden Village
+
+Landing page statis dengan Astro, TypeScript, dan Tailwind CSS. React dan komponen shadcn/ui menangani pemilih tipe serta dialog pencarian. GSAP menangani animasi hero dan scroll. Motion menangani transisi pemilih tipe.
+
+## Pengembangan
 
 ```sh
-npm create astro@latest -- --template basics
+npm ci
+npm run astro -- dev --background
+npm run check
+npm run build
+npm run preview
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Pagefind mengindeks HTML dalam `dist/` setelah build Astro. Gunakan preview hasil build untuk mencoba pencarian.
 
-## 🚀 Project Structure
+Salin [.env.example](.env.example) ke `.env` untuk membaca data Sanity yang sudah diterbitkan. `SANITY_READ_TOKEN` hanya diperlukan untuk dataset privat dan disimpan sebagai secret build. Pengaturan situs, homepage, proyek, unit, dan artikel diatur di [Studio](studio/README.md). Pratinjau menggunakan foto ilustrasi dari Unsplash dan contoh rumah dari halaman 3 Canva saat belum ada konten. Isi nomor WhatsApp sales di pengaturan situs untuk menerima permintaan survei melalui WhatsApp.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Cloudflare Workers dan webhook
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
+1. Hubungkan repo GitHub ke Worker yang namanya sama dengan [wrangler.jsonc](wrangler.jsonc), dengan direktori root repo ini. Atur Node.js 24.15 atau versi LTS yang kompatibel, build command `npm run build`, dan deploy command `npx wrangler deploy`.
+2. Isi `SANITY_PROJECT_ID`, `SANITY_DATASET`, dan `SITE_URL` dengan domain produksi di environment build Workers. `SITE_URL` dipakai untuk canonical URL, Open Graph, dan sitemap.
+3. Buat [Cloudflare Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) untuk branch produksi. Pasang URL-nya sebagai endpoint POST pada [webhook Sanity](https://www.sanity.io/docs/content-lake/webhooks) untuk create, update, dan delete. Gunakan filter berikut agar perubahan konten situs memicu build.
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+   ```groq
+   coalesce(after()._type, before()._type) in [
+     "siteSettings", "homePage", "project", "unitType", "article", "author", "category"
+   ]
+   ```
 
-## 🧞 Commands
+4. Publikasikan perubahan uji di Studio dan periksa build yang dipicu hook. Simpan URL hook di pengaturan Sanity karena URL tersebut berfungsi sebagai kredensial.
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Artikel bertanggal mendatang dan promo di luar masa berlaku disaring pada saat build. Jika perubahan tanggal harus tampil tepat waktu tanpa edit dari Studio, jadwalkan pemanggilan deploy hook.
