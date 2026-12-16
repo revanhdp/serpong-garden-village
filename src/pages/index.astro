@@ -1,5 +1,5 @@
 ---
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, House, LandPlot, Ruler } from 'lucide-react'
 import LocationMap from '@/components/LocationMap.astro'
 import WhatsAppIcon from '@/components/WhatsAppIcon.astro'
 import { getHome, photoUrl, safeHref } from '@/lib/content'
@@ -143,24 +143,30 @@ const gallerySpans = ['c2 r2', 'r2', '', '', 'c2', '', '', 'c2', 'c2']
           </div>
           <div class="unit-catalog-grid" id="cards">
             {units.map((unit) => (
-              <article class="unit-card">
+              <article class="unit-card" aria-labelledby={`tipe-${unit.slug}`}>
                 <div class="unit-card-photo">
-                  <img src={unit.facade.src} alt={unit.facade.caption} loading="lazy" />
+                  <img src={unit.facade.src} alt={unit.facade.caption} loading="lazy" decoding="async" />
                 </div>
                 <div class="unit-card-body">
                   <h3 id={`tipe-${unit.slug}`}>{unit.title}</h3>
-                  {(unit.landArea != null || unit.buildingArea != null || unit.dimensions) && (
-                    <dl class="unit-card-specs">
-                      {unit.landArea != null && <div><dt>Luas Tanah</dt><dd>{unit.landArea} m²</dd></div>}
-                      {unit.buildingArea != null && <div><dt>Bangunan</dt><dd>{unit.buildingArea} m²</dd></div>}
-                      {unit.dimensions && <div><dt>Dimensi</dt><dd>{unit.dimensions} m</dd></div>}
-                    </dl>
-                  )}
                   <div class="unit-card-price">
                     {unit.price && <span>Plafon</span>}
                     <strong>{unit.price || 'Tanya harga'}</strong>
                     {unit.installment && <p>{unit.installment}</p>}
                   </div>
+                  {(unit.landArea != null || unit.buildingArea != null || unit.dimensions) && (
+                    <dl class="unit-card-specs">
+                      {unit.landArea != null && (
+                        <div><dt><LandPlot size={17} aria-hidden="true" /> Luas Tanah</dt><dd>{unit.landArea} m²</dd></div>
+                      )}
+                      {unit.buildingArea != null && (
+                        <div><dt><House size={17} aria-hidden="true" /> Bangunan</dt><dd>{unit.buildingArea} m²</dd></div>
+                      )}
+                      {unit.dimensions && (
+                        <div><dt><Ruler size={17} aria-hidden="true" /> Dimensi</dt><dd>{unit.dimensions} m</dd></div>
+                      )}
+                    </dl>
+                  )}
                   <div class="unit-card-actions">
                     <a class="unit-card-detail" href={`#detail-${unit.slug}`} aria-label={`Cek detail tipe ${unit.title}`}>
                       Cek Detail <ArrowRight size={17} aria-hidden="true" />
