@@ -1,0 +1,98 @@
+---
+import { ArrowLeft } from 'lucide-react'
+import BotanicalAccent from '@/components/BotanicalAccent.astro'
+import MediaView from '@/components/MediaView.astro'
+import Layout from '@/layouts/Layout.astro'
+import { getHome, photoUrl, safeHref } from '@/lib/content'
+import { selectGallery } from '@/lib/gallery'
+
+const { settings, home, project: firstProject, articles } = await getHome()
+const project = home?.featuredProjects?.find(Boolean) || firstProject
+const { items, featured, illustrative } = selectGallery(home?.gallery, project?.gallery, home?.heroVideo)
+const galleryPhotos = items.filter((item) => item._type === 'contentImage')
+const photos = galleryPhotos.filter((item) => item.kind !== 'construction')
+const progress = galleryPhotos.filter((item) => item.kind === 'construction')
+const videos = [...(featured ? [featured] : []), ...items.filter((item) => item._type === 'video')]
+const brand = settings?.siteName || 'Serpong Garden Village'
+const title = `Galeri | ${brand}`
+const description = `Foto hunian, interior, dan video tur ${brand}.`
+const socialLinks = (settings?.socialLinks || []).flatMap((link) => {
+  const href = safeHref(link.href)
+  return href ? [{ ...link, href }] : []
+})
+const groups = [
+  { id: 'foto', title: 'Foto hunian dan kawasan', items: photos },
+  { id: 'progres', title: 'Progres pembangunan', items: progress },
+  { id: 'video', title: 'Video tur', items: videos },
+].filter((group) => group.items.length > 0)
+---
+
+<Layout {title} {description} {brand} image={photoUrl(photos[0] || settings?.seo?.ogImage, 1200, 630)} logo={photoUrl(settings?.logo, 260)} articles={articles.length > 0} footer={settings?.footerText} {socialLinks}>
+  <div class="gallery-archive">
+    <BotanicalAccent placement="top" />
+    <BotanicalAccent side="start" />
+    <div class="shell">
+      <header class="archive-heading">
+        <a href="/" class="text-link"><ArrowLeft size={16} aria-hidden="true" /> Beranda</a>
+        <h1>Galeri <em>hunian.</em></h1>
+        <p class="lead">{illustrative ? 'Foto ilustrasi hunian dan interior.' : 'Lihat interior, fasad, dan suasana kawasan.'}</p>
+      </header>
+      {groups.map((group) => (
+        <section class="archive-group" aria-labelledby={group.id}>
+          <h2 id={group.id}>{group.title}</h2>
+          <div class:list={['archive-grid', { 'archive-grid-video': group.id === 'video' }]}>
+            {group.items.map((media) => <MediaView {media} width={1050} deferVideo />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .gallery-archive {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(42px, 6vw, 88px) clamp(80px, 9vw, 135px);
+    background:
+      radial-gradient(ellipse 42rem 26rem at 82% 0%, #f8ead3, transparent),
+      linear-gradient(155deg, var(--paper) 16%, var(--sand) 72%, #e5dbc6);
+  }
+
+  .archive-heading {
+    padding-block-end: clamp(26px, 5vw, 57px);
+  }
+
+  .archive-heading h1 {
+    margin-block: 16px 15px;
+  }
+
+  .archive-heading h1 em {
+    display: inline;
+    color: var(--olive);
+  }
+
+  .archive-group {
+    border-top: 1px solid var(--line);
+    padding-block-start: clamp(22px, 3vw, 36px);
+  }
+
+  .archive-group + .archive-group {
+    margin-block-start: clamp(30px, 6vw, 72px);
+  }
+
+  .archive-group h2 {
+    font-size: clamp(34px, 4.4vw, 58px);
+    margin: 0 0 20px;
+  }
+
+  .archive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: clamp(14px, 2vw, 24px);
+  }
+
+  .archive-grid-video {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+  }
+</style>

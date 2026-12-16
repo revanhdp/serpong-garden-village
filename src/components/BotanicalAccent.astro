@@ -1,0 +1,70 @@
+---
+interface Props {
+  placement?: 'bottom' | 'top'
+  side?: 'start' | 'end'
+}
+
+const { placement = 'bottom', side = 'end' } = Astro.props
+---
+
+<svg
+  class="botanical-accent pointer-events-none"
+  data-placement={placement}
+  data-side={side}
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 224 104"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M229 110C190 84 150 59 108 45C79 35 49 31 26 32" />
+  <g fill="currentColor" fill-opacity=".18">
+    <path d="M44 32C32 24 16 23 5 28C17 36 31 39 44 32Z" />
+    <path d="M72 36C61 33 51 20 47 7C62 11 73 24 72 36Z" />
+    <path d="M89 40C74 41 60 51 54 63C71 63 85 54 89 40Z" />
+    <path d="M108 45C98 37 93 22 95 10C109 17 114 33 108 45Z" />
+    <path d="M132 54C117 55 103 64 96 76C112 78 127 68 132 54Z" />
+    <path d="M151 63C141 52 139 35 144 22C156 33 158 51 151 63Z" />
+    <path d="M173 75C155 74 141 82 131 94C148 98 166 89 173 75Z" />
+    <path d="M190 85C181 73 181 55 187 42C198 54 198 73 190 85Z" />
+  </g>
+</svg>
+
+<style>
+  .botanical-accent {
+    display: none;
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    z-index: -1;
+    inline-size: min(15vw, 210px);
+    block-size: auto;
+    overflow: hidden;
+    color: var(--olive);
+    opacity: .18;
+    scale: var(--botanical-x, 1) var(--botanical-y, 1);
+  }
+
+  .botanical-accent[data-placement="top"] {
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inline-size: min(28vw, 350px);
+    --botanical-y: -1;
+    opacity: .24;
+  }
+
+  .botanical-accent[data-side="start"] {
+    --botanical-x: -1;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
+  @media (min-width: 961px) {
+    .botanical-accent {
+      display: block;
+    }
+  }
+</style>

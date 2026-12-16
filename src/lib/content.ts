@@ -2,7 +2,10 @@ import { createClient } from '@sanity/client'
 import { createImageUrlBuilder, type SanityImageSource } from '@sanity/image-url'
 import type { PortableTextProps } from '@portabletext/astro/types'
 
-type Photo = { _type: 'contentImage'; _key?: string; asset?: { _ref: string }; src?: string; alt?: string; caption?: string }
+type Photo = {
+  _type: 'contentImage'; _key?: string; asset?: { _ref: string }; src?: string; alt?: string; caption?: string
+  kind?: 'actual' | 'rendering' | 'construction' | 'floorPlan' | 'other'
+}
 type Video = { _type: 'video'; _key?: string; title: string; url: string; poster?: Photo; caption?: string }
 export type Media = Photo | Video
 type Cta = { label: string; href: string }

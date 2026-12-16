@@ -1,271 +1,364 @@
 ---
-import { ArrowDown, ArrowRight, ArrowUpRight, BedDouble, MapPin, Maximize2, Sprout, TrainFront } from 'lucide-react'
-import Layout from '../layouts/Layout.astro'
-import MediaView from '@/components/MediaView.astro'
-import UnitPicker from '@/components/UnitPicker'
-import { demoGallery, demoHero, demoUnits } from '@/lib/demo'
+import { ArrowRight } from 'lucide-react'
+import LocationMap from '@/components/LocationMap.astro'
+import WhatsAppIcon from '@/components/WhatsAppIcon.astro'
 import { getHome, photoUrl, safeHref } from '@/lib/content'
+import { daisyImages, IDR, landingMedia, landingUnits } from '@/lib/landing'
+import '@/styles/landing.css'
 
-const { settings, home, project: firstProject, units: catalog, articles } = await getHome()
+const { settings, home, project: firstProject, units: catalog } = await getHome()
 const project = home?.featuredProjects?.find(Boolean) || firstProject
 const featured = home?.featuredUnitTypes?.filter((unit) => unit?.slug) || []
-const preview = !home && !project
-const units = featured.length ? featured : preview && !catalog.length ? demoUnits
-  : catalog.filter((unit) => !project || unit.projectId === project._id)
-const previewUnits = units === demoUnits
-const gallery = home?.gallery?.length ? home.gallery : project?.gallery?.length ? project.gallery : demoGallery
-const publishedArticles = home?.featuredArticles?.length ? home.featuredArticles.filter(Boolean) : articles
+const published = featured.length ? featured : catalog.filter((unit) => !project || unit.projectId === project._id)
+const units = landingUnits(published)
 const brand = settings?.siteName || 'Serpong Garden Village'
-const headline = home?.headline || 'Hunian asri,\nidaman keluarga.'
-const [firstLine, ...restLines] = headline.split('\n')
-const hero = photoUrl(home?.heroImage, 2000, 1200) || demoHero
-const heroSmall = photoUrl(home?.heroImage, 1000, 900) || demoHero
-const startingPrice = Math.min(...units.flatMap((unit) => unit.startingPrice ? [unit.startingPrice] : []))
-const priceLabel = (price: number) => price % 1_000_000 === 0
-  ? `Rp${new Intl.NumberFormat('id-ID').format(price / 1_000_000)} juta`
-  : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(price)
-const priceHeadline = Number.isFinite(startingPrice) ? priceLabel(startingPrice) : null
-const whatsappNumber = /^\d{8,15}$/.test(settings?.whatsappNumber || '') ? settings?.whatsappNumber : undefined
-const mapUrl = safeHref(project?.mapUrl || settings?.mapUrl) ||
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project?.location ? `${project.location.lat},${project.location.lng}` : `${project?.title || brand} ${project?.address || 'Parung Panjang'}`)}`
-const details = units.map((unit) => ({
-  slug: unit.slug, title: unit.title, description: unit.description, specifications: unit.specifications,
-  bedrooms: unit.bedrooms, bathrooms: unit.bathrooms, carports: unit.carports, landArea: unit.landArea,
-  buildingArea: unit.buildingArea, image: photoUrl(unit.coverImage, 1100, 800), imageAlt: unit.coverImage?.alt,
-  floorPlan: photoUrl(unit.floorPlans?.[0], 1100), floorPlanAlt: unit.floorPlans?.[0]?.alt,
-  brochure: safeHref(unit.brochureUrl),
-}))
-const highlights = home?.highlights?.length ? home.highlights : [
-  { title: 'Lingkungan hijau', description: 'Taman buah dan ruang terbuka untuk menikmati waktu di luar rumah.' },
-  { title: 'Konsep rumah tumbuh', description: 'Pilihan tipe dan luas tanah untuk kebutuhan keluarga yang berubah.' },
-  { title: 'Akses Parung Panjang', description: 'Dekat stasiun, pasar, dan kebutuhan harian.' },
-]
-const places = project?.nearbyPlaces?.length ? project.nearbyPlaces : [
-  { name: 'Stasiun Parung Panjang', travelTimeMinutes: 5 },
-  { name: 'Pasar Parung Panjang', travelTimeMinutes: 5 },
-  { name: 'Fasilitas kesehatan', travelTimeMinutes: 5 },
-  { name: 'Wisata Situ Rabak', travelTimeMinutes: 10 },
-]
-const socialLinks = (settings?.socialLinks || []).flatMap((link) => {
-  const href = safeHref(link.href)
-  return href ? [{ ...link, href }] : []
-})
-const title = home?.seo?.metaTitle || settings?.seo?.metaTitle || brand
+const title = home?.seo?.metaTitle || settings?.seo?.metaTitle || 'Serpong Garden Village – Hunian Asri Idaman Keluarga'
 const description = home?.seo?.metaDescription || settings?.seo?.metaDescription ||
-  home?.description || 'Pilihan hunian berkonsep tropis modern di Parung Panjang.'
+  'Serpong Garden Village, hunian asri di Parung Panjang. Lihat tipe rumah, denah, promo KPR, masterplan, dan jadwalkan kunjungan.'
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined
+const hero = `${landingMedia}/hero.jpg`
+const socialImage = photoUrl(home?.seo?.ogImage || settings?.seo?.ogImage, 1200, 630) || hero
+const ogImage = Astro.site || socialImage.startsWith('https://') ? new URL(socialImage, Astro.site).href : undefined
+
+const number = settings?.whatsappNumber?.replace(/[+\s()-]/g, '')
+const whatsapp = number && /^\d{8,15}$/.test(number) ? `https://wa.me/${number}` : undefined
+const visitMessage = settings?.whatsappMessage || 'Halo, saya ingin menjadwalkan visit ke Serpong Garden Village.'
+const whatsappLink = (message: string, fallback = '#kontak') =>
+  whatsapp ? `${whatsapp}?text=${encodeURIComponent(message)}` : fallback
+const visitLink = whatsappLink(visitMessage)
+const chatTarget = whatsapp ? '_blank' : undefined
+
+const mapUrl = safeHref(project?.mapUrl || settings?.mapUrl) ||
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    project?.location ? `${project.location.lat},${project.location.lng}` : 'Serpong Garden Village Parung Panjang',
+  )}`
+const galleryVideo = [...(home?.gallery || []), ...(project?.gallery || [])].find((item) => item._type === 'video')
+const videoUrl = safeHref(home?.heroVideo?.url) || safeHref(galleryVideo?.url)
+
+const price = Math.min(...published.flatMap(({ startingPrice }) => startingPrice && startingPrice > 0 ? [startingPrice] : []))
+const heroPrice = Number.isFinite(price) ? (
+  price % 1_000_000 === 0 ? `Rp${new Intl.NumberFormat('id-ID').format(price / 1_000_000)} jutaan` : IDR.format(price)
+) : 'Rp300 jutaan'
+const navigation = [
+  { href: '#home', label: 'Home' },
+  { href: '#tipe', label: 'Tipe & Harga' },
+  { href: '#lokasi', label: 'Lokasi' },
+  { href: '#video', label: 'Vidio' },
+  { href: '#kontak', label: 'Kontak' },
+]
+const footerNavigation = [...navigation.slice(0, 2), { href: '#denah', label: 'Denah' }, navigation[2], navigation[4]]
+const places = [
+  ['Stasiun Parung Panjang', '5 menit'],
+  ['Pasar Parung Panjang', '5 menit'],
+  ['Fasilitas Kesehatan', '5 menit'],
+  ['Wisata Situ Rabak', '10 menit'],
+  ['Pintu Tol Serbaraja', '15 menit'],
+  ['Pusat Pendidikan & Kampus', '15 menit'],
+  ['Wisata Gunung Dago', '15 menit'],
+]
+const gallerySpans = ['c2 r2', 'r2', '', '', 'c2', '', '', 'c2', 'c2']
 ---
-<Layout {title} {description} {brand} image={photoUrl(home?.seo?.ogImage || settings?.seo?.ogImage, 1200, 630) || hero} logo={photoUrl(settings?.logo, 260)} articles={articles.length > 0} footer={settings?.footerText} {socialLinks}>
-  <section class="hero" aria-labelledby="headline">
-    <div class="hero-media">
-      <img src={hero} srcset={heroSmall === hero ? undefined : `${heroSmall} 1000w, ${hero} 2000w`} sizes="100vw" alt={home?.heroImage?.alt || 'Ilustrasi arsitektur rumah modern dengan taman'} width="2000" height="1200" fetchpriority="high" />
-    </div>
-    <div class="shell hero-inner">
-      <div class="hero-copy">
-        <p data-intro class="eyebrow hero-location"><MapPin size={15} aria-hidden="true" /> {project?.city || 'Parung Panjang, Bogor'}</p>
-        <h1 id="headline" data-intro>{firstLine}{restLines.length > 0 && <em>{restLines.join(' ')}</em>}</h1>
-        <p data-intro class="hero-description">{home?.description || `${brand} menghadirkan hunian tropis modern dengan taman buah dan ruang terbuka untuk keluarga.`}</p>
-        <div data-intro class="hero-actions">
-          <a class="action action-light" href={safeHref(home?.primaryCta?.href) || (units.length ? '#tipe-rumah' : '#tentang')}>{home?.primaryCta?.label || (units.length ? 'Lihat Tipe Rumah' : 'Lihat Kawasan')} <ArrowUpRight size={18} aria-hidden="true" /></a>
-          <a class="hero-secondary" href={safeHref(home?.secondaryCta?.href) || '#kontak'}>{home?.secondaryCta?.label || 'Jadwalkan Survei'} <ArrowRight size={17} aria-hidden="true" /></a>
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf8f3" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href={hero} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Lewati ke konten</a>
+    <nav id="nv" aria-label="Navigasi utama" data-pagefind-ignore>
+      <a href="#home" class="nlg"><img src={`${landingMedia}/logo.png`} alt={brand} /></a>
+      <ul id="mn">
+        {navigation.map(({ href, label }) => <li><a {href}>{label}</a></li>)}
+        <li class="mv"><a class="nc" href={visitLink} target={chatTarget} rel="noopener">Jadwalkan Visit <i aria-hidden="true">↗</i></a></li>
+      </ul>
+      <div class="nr">
+        <a class="nc" href={visitLink} target={chatTarget} rel="noopener">Jadwalkan Visit <i aria-hidden="true">↗</i></a>
+        <button id="bg" type="button" aria-label="Menu" aria-controls="mn" aria-expanded="false">☰</button>
+      </div>
+    </nav>
+
+    <main id="main-content" data-pagefind-body>
+      <header class="hero" id="home">
+        <div class="w hg">
+          <div class="hc">
+            <b class="hk">Harga Mulai</b>
+            <div class="hp">{heroPrice}</div>
+            <div class="hs">Cicilan KPR mulai 1 jt/bulan</div>
+            <ul>
+              <li>KPR Spesial bunga start 2%</li>
+              <li>Subsidi biaya KPR + BPHTB &amp; SHM*</li>
+              <li>Free Mezzanin &amp; Canopy</li>
+              <li>Free Digital Smart Door Lock</li>
+            </ul>
+          </div>
+          <div class="ht">
+            <span class="hn">New Launch</span>
+            <h1>Serpong Garden Village kawasan hunian persembahan HIPILAND di Parung Panjang menghadirkan perpaduan lingkungan hijau, taman buah, dan fasilitas kawasan dalam suasana asri, aman, nyaman untuk kehidupan keluarga</h1>
+            <p>Hunian asri idaman keluarga</p>
+          </div>
         </div>
-      </div>
-      <div class="hero-bottom" data-intro>
-        <a href="#tentang" class="hero-scroll" aria-label="Gulir ke tentang kawasan"><ArrowDown size={18} aria-hidden="true" /></a>
-        {priceHeadline && <div class="hero-price"><span>Harga mulai</span><strong>{priceHeadline}{previewUnits && 'an'}</strong></div>}
-      </div>
-    </div>
-  </section>
-  {(hero === demoHero || gallery === demoGallery || previewUnits) && <div class="demo-note"><div class="shell">Foto ilustrasi.{previewUnits && ' Harga pada pratinjau mengikuti referensi desain Canva.'}</div></div>}
+      </header>
 
-  <section id="tentang" class="shell section about-layout">
-    <div data-reveal>
-      <p class="eyebrow section-label">Tentang Kawasan</p>
-      <h2>Ruang untuk <em>bertumbuh.</em></h2>
-      <p class="lead">{project?.description || 'Hunian di Parung Panjang dengan konsep rumah tumbuh, dikelilingi taman dan ruang terbuka untuk aktivitas sehari-hari.'}</p>
-      <div class="highlights">
-        {highlights.map((highlight, index) => {
-          const Icon = [Sprout, Maximize2, TrainFront][index % 3]
-          return <div><Icon size={21} strokeWidth={1.6} aria-hidden="true" /><p><strong>{highlight.title}</strong>{highlight.description && <span>{highlight.description}</span>}</p></div>
-        })}
-      </div>
-    </div>
-    <figure data-reveal class="about-image">
-      <img src={photoUrl(project?.sitePlan, 1050) || '/media/fasad.webp'} alt={project?.sitePlan?.alt || 'Ilustrasi fasad rumah dan ruang terbuka hijau'} width="1050" height="980" loading="lazy" decoding="async" />
-      <figcaption>{project?.title || brand}</figcaption>
-    </figure>
-  </section>
+      <section class="dz" id="tentang">
+        <div class="w dg">
+          <div class="rv">
+            <img class="dl" src={`${landingMedia}/daisy-logo.png`} alt="Daisy" />
+            <h2>A home that grows with you</h2>
+            <p class="dp">Daisy adalah rumah untuk keluarga muda di Serpong Garden Village, mulai harga terjangkau. Rumah modern dengan pilihan luas tanah beragam, desain modern, lokasi strategis, konsep rumah tumbuh, aman dan nyaman. Mulai dari versi compact, bisa tumbuh sesuai kebutuhan keluarga.</p>
+            <div class="cd"><b>Timeless design, effortless living</b><span>Garis modern dan minimalis yang tidak cepat ketinggalan zaman dengan material yang awet dan mudah di rawat.</span></div>
+            <div class="cd"><b>Timeless design, spacious backyard</b><span>Denah terbuka dengan backyard yg luas membuat banyak opsi untuk renovasi sesuai keinginan</span></div>
+            <div class="cd"><b>Built for your next chapter</b><span>Bebas pilih unit standard / hook / badan sesuai keinganan dan kebutuhan</span></div>
+          </div>
+          <div class="rv">
+            <button class="stk" type="button" aria-label="Tampilkan foto Daisy berikutnya">
+              {daisyImages.map(({ src, alt }, index) => <img class={`p${index}`} {src} {alt} loading="lazy" />)}
+            </button>
+          </div>
+        </div>
+      </section>
 
-  <section id="tipe-rumah" class="section units-section">
-    <div class="shell">
-      <div class="section-head" data-reveal>
-        <div><p class="eyebrow section-label">Tipe &amp; Harga</p><h2>Pilihan <em>rumah.</em></h2></div>
-        <p>{units.length ? 'Bandingkan luas tanah, luas bangunan, dan harga mulai setiap tipe.' : 'Informasi tipe rumah belum tersedia.'}</p>
-      </div>
-      {units.length > 0 && <Fragment>
-      <div class="unit-grid">
-        {units.map((unit) => (
-          <article class="unit-card" data-reveal>
-            <a href={`#detail-${unit.slug}`} data-unit-link={unit.slug} aria-label={`Lihat detail ${unit.title}`} class="unit-thumb">
-              <img src={photoUrl(unit.coverImage, 760, 590) || demoHero} alt={unit.coverImage?.alt || ''} width="760" height="590" loading="lazy" decoding="async" />
-              <span class="unit-arrow"><ArrowUpRight size={19} aria-hidden="true" /></span>
+      <section id="tipe" class="unit-catalog" aria-labelledby="unit-catalog-title">
+        <span id="tipe-rumah" class="anchor-alias"></span>
+        <div class="w">
+          <div class="unit-catalog-heading">
+            <div>
+              <span class="tag">Tipe &amp; Harga</span>
+              <h2 id="unit-catalog-title">Pilih rumah yang sesuai</h2>
+            </div>
+            <p>{units.length === 4 ? 'Empat tipe pilihan dengan cicilan ringan.' : 'Pilihan tipe rumah dengan cicilan ringan.'}</p>
+          </div>
+          <div class="unit-catalog-grid" id="cards">
+            {units.map((unit) => (
+              <article class="unit-card">
+                <div class="unit-card-photo">
+                  <img src={unit.facade.src} alt={unit.facade.caption} loading="lazy" />
+                </div>
+                <div class="unit-card-body">
+                  <h3 id={`tipe-${unit.slug}`}>{unit.title}</h3>
+                  {(unit.landArea != null || unit.buildingArea != null || unit.dimensions) && (
+                    <dl class="unit-card-specs">
+                      {unit.landArea != null && <div><dt>Luas Tanah</dt><dd>{unit.landArea} m²</dd></div>}
+                      {unit.buildingArea != null && <div><dt>Bangunan</dt><dd>{unit.buildingArea} m²</dd></div>}
+                      {unit.dimensions && <div><dt>Dimensi</dt><dd>{unit.dimensions} m</dd></div>}
+                    </dl>
+                  )}
+                  <div class="unit-card-price">
+                    {unit.price && <span>Plafon</span>}
+                    <strong>{unit.price || 'Tanya harga'}</strong>
+                    {unit.installment && <p>{unit.installment}</p>}
+                  </div>
+                  <div class="unit-card-actions">
+                    <a class="unit-card-detail" href={`#detail-${unit.slug}`} aria-label={`Cek detail tipe ${unit.title}`}>
+                      Cek Detail <ArrowRight size={17} aria-hidden="true" />
+                    </a>
+                    <a class="unit-card-chat" href={whatsappLink(`Halo, saya tertarik dengan tipe ${unit.title}`)}
+                      target={chatTarget} rel="noopener" data-enquiry-unit={unit.slug}
+                      aria-label={`Tanya tipe ${unit.title} via WhatsApp`}>
+                      <WhatsAppIcon size={16} /> Tanya via WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="denah">
+        <span id="galeri" class="anchor-alias"></span>
+        {units.map(({ slug }) => <span id={`detail-${slug}`} class="anchor-alias"></span>)}
+        <div class="w">
+          <span class="tag">Details</span>
+          <h2>Ilustrasi Interior Show Unit</h2>
+          <div class="tabs" role="tablist" aria-label="Tipe rumah">
+            {units.map(({ slug, title }, index) => (
+              <button id={`tab-${slug}`} type="button" role="tab" data-unit={slug}
+                class:list={{ a: index === 0 }} aria-selected={index === 0 ? 'true' : 'false'}
+                aria-controls={`panel-${slug}`} tabindex={index === 0 ? 0 : -1}>{title}</button>
+            ))}
+          </div>
+          {units.map((unit, index) => (
+            <div class="dn" id={`panel-${unit.slug}`} role="tabpanel" aria-labelledby={`tab-${unit.slug}`} hidden={index !== 0}>
+              <div class="dgal gal bento">
+                {unit.photos.map(({ src, caption, floorPlan }, imageIndex) => (
+                  <figure class:list={[gallerySpans[imageIndex] ?? (imageIndex === unit.photos.length - 1 && (unit.photos.length - 9) % 2 === 1 ? 'cf' : 'c2'), { dn2: floorPlan }]}>
+                    <a href={src} class="zoom" aria-label={`Perbesar ${caption}`}>
+                      <img {src} alt={caption} loading="lazy" />
+                    </a>
+                    <figcaption>{caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+              {(unit.features || unit.description || unit.specifications || unit.brochure) && (
+                <div class="unit-notes">
+                  {unit.features && <p>{unit.features}</p>}
+                  {unit.description && <p>{unit.description}</p>}
+                  {unit.specifications && <p>{unit.specifications}</p>}
+                  {unit.brochure && <a class="btn" href={unit.brochure}>Lihat Brosur</a>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="bs" id="bonus">
+        <div class="w">
+          <span class="be tag">Promo &amp; Bonus</span>
+          <h2 class="bh">Promo spesial untuk pembeli</h2>
+          <div class="bg3 rv">
+            <div class="bc"><h3>FREE DP 5%</h3><p>Promo untuk semua tipe rumah</p></div>
+            <div class="bc"><h3>Free AC &amp; Kanopi</h3><p>Promo untuk semua tipe rumah</p></div>
+            <div class="bc"><h3>Subsidi biaya akad</h3><p>Max 15 Juta, termasuk biaya surat-surat &amp; notaris</p></div>
+          </div>
+          <div class="br on rv">
+            <div class="bl">Cluster Bougenville</div>
+            <div><b>Free Mezzanine, Smart Doorlock &amp; Kompor Induksi</b><p>Ditambah subsidi angsuran 6x max 2 Juta.</p></div>
+          </div>
+          <div class="br rv">
+            <div class="bl">Cluster Amaryllis &amp; Dahlia</div>
+            <div><b>Subsidi biaya sumur bor max 5 Juta</b><p>Ditambah subsidi angsuran 6x max 2 Juta.</p></div>
+          </div>
+          <p class="bf">*Syarat &amp; ketentuan berlaku.</p>
+        </div>
+      </section>
+
+      <section class="mp" id="lokasi">
+        <span id="masterplan" class="anchor-alias"></span>
+        <h2 class="sr">Masterplan dan Lokasi</h2>
+        <div class="w">
+          <div class="mv rv" data-masterplan>
+            <p class="t1">Sebuah kawasan perumahan yang mengusung konsep taman dan buah seluas 18 hektar yang dikelilingi oleh pepohonan dan pemandangan pegunungan yang masih asri.</p>
+            <a class="zoom on" href={`${landingMedia}/masterplan.jpg`} aria-label="Perbesar masterplan">
+              <img src={`${landingMedia}/masterplan.jpg`} alt="Masterplan Serpong Garden Village" width="1400" height="804" loading="lazy" />
             </a>
-            <div class="unit-card-copy">
-              <h3 id={`tipe-${unit.slug}`}>{unit.title}</h3>
-              <p class="unit-meta">
-                {unit.landArea != null && <span><Maximize2 size={15} aria-hidden="true" /> LT {unit.landArea} m²</span>}
-                {unit.buildingArea != null && <span>LB {unit.buildingArea} m²</span>}
-                {unit.bedrooms != null && <span><BedDouble size={16} aria-hidden="true" /> {unit.bedrooms} KT</span>}
-              </p>
-              <div class="unit-card-bottom">
-                <div><span>Harga mulai</span><strong>{unit.startingPrice ? priceLabel(unit.startingPrice) + (previewUnits ? 'an' : '') : 'Tanya sales'}</strong></div>
-                <a href={`#detail-${unit.slug}`} data-unit-link={unit.slug}>Detail <ArrowRight size={15} aria-hidden="true" /></a>
+            <a class="zoom" href={`${landingMedia}/bougenville.jpg`} aria-label="Perbesar Cluster Bougenville">
+              <img src={`${landingMedia}/bougenville.jpg`} alt="Cluster Bougenville" width="1242" height="882" loading="lazy" />
+            </a>
+            <p class="t2">Setelah sukses dengan Cluster Amaryllis dan Cluster Dahlia, Serpong Garden Village menghadirkan sebuah cluster baru yakni Cluster Bougenville yang mengusung konsep taman nuansa Eropa dan dikelilingi oleh jogging track area, taman bermain, gazebo luar ruang yang memberikan nuansa rumah dengan taman yang asri.</p>
+            <div class="mdots" aria-label="Pilih gambar masterplan">
+              <button class="a" type="button" aria-label="Masterplan Serpong Garden Village" aria-pressed="true"></button>
+              <button type="button" aria-label="Cluster Bougenville" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="lc rv">
+            <div class="lm">
+              <LocationMap />
+              <a class="btn" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps</a>
+            </div>
+            <div class="ll">
+              <h3>Lokasi &amp; Akses</h3>
+              <ul>{places.map(([label, time]) => <li><span>{label}</span><b>{time}</b></li>)}</ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="video">
+        <div class="w">
+          <span class="tag">Vidio</span>
+          <h2>Lihat langsung suasana kawasan</h2>
+          <div class="vd">
+            <div>
+              {videoUrl
+                ? <a class="play" href={videoUrl} target="_blank" rel="noopener" aria-label="Putar video tur Serpong Garden Village">▶</a>
+                : <span class="play" aria-label="Video tur belum tersedia" role="img">▶</span>}
+              <p>Tonton video tur Serpong Garden Village</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="kt" id="kontak">
+        <div class="w">
+          <span class="k1 tag">Hubungi Admin</span>
+          <h2 class="k2">Minta Pricelist / Jadwalkan Survei / Konsultasi</h2>
+          <p class="k3">Isi nama dan tipe rumah yang kamu mau</p>
+          <form class="kc rv" data-whatsapp={whatsapp} data-message={settings?.whatsappMessage}
+            data-email={settings?.email} data-pagefind-ignore>
+            <div class="kg">
+              <div class="kf">
+                <label for="kn">Nama</label>
+                <input id="kn" name="name" type="text" placeholder="Nama Anda" autocomplete="name" maxlength="80" required />
+              </div>
+              <div class="kf">
+                <label for="kp">Tipe yang kamu mau</label>
+                <select id="kp" name="unit">{units.map(({ slug, title }) => <option value={slug}>{title}</option>)}</select>
+              </div>
+              <div class="kf kw">
+                <label for="kk">Keperluan</label>
+                <select id="kk" name="purpose">
+                  <option>Minta Pricelist dan Promo Terbaru</option>
+                  <option>Jadwalkan Survei ke Show Unit</option>
+                  <option>Konsultasi dan Simulasi KPR</option>
+                </select>
               </div>
             </div>
-          </article>
-        ))}
-      </div>
-      <div class="detail-section">
-        {units.map((unit) => <span class="detail-anchor" id={`detail-${unit.slug}`}></span>)}
-        <p class="eyebrow section-label">Denah &amp; Spesifikasi</p>
-        <h2>Pilih tipe yang <em>sesuai.</em></h2>
-        <UnitPicker units={details} client:load />
-      </div>
-      </Fragment>}
-    </div>
-  </section>
-
-  <section id="galeri" class="shell section">
-    <div class="section-head" data-reveal>
-      <div><p class="eyebrow section-label">Galeri</p><h2>Ruang dan <em>suasana.</em></h2></div>
-      <p>{gallery === demoGallery ? 'Ilustrasi suasana interior dan arsitektur.' : 'Lihat interior, fasad, dan suasana kawasan.'}</p>
-    </div>
-    <div class="gallery-grid">{gallery.map((media) => <div data-reveal><MediaView {media} /></div>)}</div>
-    {home?.heroVideo && <div class="mt-6"><MediaView media={home.heroVideo} /></div>}
-  </section>
-
-  {!!home?.promotions?.length && (
-    <section class="section units-section"><div class="shell">
-      <p class="eyebrow section-label">Penawaran</p><h2>Promo <em>berlaku.</em></h2>
-      <div class="editorial-grid">
-        {home.promotions.map((promo) => <article data-reveal>
-          {promo.image && <MediaView media={promo.image} />}
-          <h3>{promo.title}</h3><p>{promo.description}</p>
-          {promo.terms && <p class="text-sm">{promo.terms}</p>}
-          {safeHref(promo.callToAction?.href) && <a class="text-link" href={safeHref(promo.callToAction?.href)}>{promo.callToAction?.label} <ArrowUpRight size={16} /></a>}
-        </article>)}
-      </div>
-    </div></section>
-  )}
-
-  <section id="lokasi" class="section location-section">
-    <div class="shell location-layout">
-      <div data-reveal>
-        <p class="eyebrow section-label">Lokasi &amp; Akses</p>
-        <h2>{project?.city || 'Parung Panjang'}<em>{project?.city ? ' dan sekitarnya.' : ', Bogor.'}</em></h2>
-        <p class="lead">{project?.address || settings?.officeAddress || 'Temukan lokasi kawasan dan rencanakan rute survei Anda.'}</p>
-        <a class="action action-outline" href={mapUrl} target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" /> Buka Google Maps <ArrowUpRight size={16} aria-hidden="true" /></a>
-      </div>
-      <div class="location-list" data-reveal>
-        <h3>Akses sekitar</h3>
-        <dl>{places.map((place) => <div><dt>{place.name}</dt><dd>{place.travelTimeMinutes != null ? `${place.travelTimeMinutes} menit` : 'distanceKm' in place && place.distanceKm != null ? `${place.distanceKm} km` : '—'}</dd></div>)}</dl>
-        <p>Estimasi perjalanan dapat berubah sesuai kondisi lalu lintas.</p>
-      </div>
-    </div>
-  </section>
-
-  {!!home?.testimonials?.length && (
-    <section class="shell section"><p class="eyebrow section-label">Testimoni</p><h2>Cerita <em>penghuni.</em></h2>
-      <div class="editorial-grid">{home.testimonials.map((item) => <figure data-reveal>
-        <blockquote>“{item.quote}”</blockquote><figcaption>{item.name}{item.role && ` · ${item.role}`}</figcaption>
-      </figure>)}</div>
-    </section>
-  )}
-  {!!publishedArticles.length && (
-    <section class="shell section"><div class="section-head"><h2>Artikel <em>terbaru.</em></h2><a class="text-link" href="/artikel/">Semua artikel <ArrowUpRight size={16} /></a></div>
-      <div class="editorial-grid">{publishedArticles.map((article) => <article data-reveal>
-        {article.coverImage && <MediaView media={article.coverImage} />}
-        <h3><a href={`/artikel/${encodeURIComponent(article.slug)}/`}>{article.title}</a></h3><p>{article.excerpt}</p>
-      </article>)}</div>
-    </section>
-  )}
-  {!!home?.faqs?.length && (
-    <section class="shell section faq-section"><h2>Pertanyaan <em>umum.</em></h2>
-      {home.faqs.map((faq) => <details><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}
-    </section>
-  )}
-
-  <section id="kontak" class="section contact-section">
-    <div class="shell contact-layout">
-      <div data-reveal>
-        <p class="eyebrow section-label">Hubungi Kami</p>
-        <h2>Lihat langsung<br /><em>rumah pilihanmu.</em></h2>
-        <p>Minta daftar harga, tanyakan ketersediaan unit, atau ajukan jadwal survei.</p>
-        {safeHref(home?.contactCta?.href) && <a class="text-link" href={safeHref(home?.contactCta?.href)}>{home?.contactCta?.label} <ArrowUpRight size={16} /></a>}
-      </div>
-      <form class="enquiry-form" data-pagefind-ignore data-whatsapp={whatsappNumber} data-message={settings?.whatsappMessage} data-email={settings?.email}>
-        <div class="form-row">
-          <label>Nama Anda<input name="name" autocomplete="name" maxlength="80" placeholder="Nama lengkap" required /></label>
-          <label>Tipe rumah<select name="unit"><option value="">Belum memilih</option>{units.map((unit) => <option value={unit.slug}>{unit.title}</option>)}</select></label>
+            <button class="kb" type="submit">Kirim</button>
+            <p class="form-status" role="status"></p>
+          </form>
         </div>
-        <label>Keperluan<select name="purpose"><option>Jadwalkan survei</option><option>Minta daftar harga</option><option>Konsultasi</option></select></label>
-        <button class="action action-solid" type="submit">{whatsappNumber ? 'Lanjut ke WhatsApp' : settings?.email ? 'Buka Email' : 'Salin Pesan Survei'} <ArrowUpRight size={17} aria-hidden="true" /></button>
-        {!whatsappNumber && !settings?.email && <p class="form-note">Kontak sales belum tersedia di pratinjau ini.</p>}
-        <p class="form-note" role="status"></p>
-      </form>
-    </div>
-  </section>
-</Layout>
+      </section>
+    </main>
 
-<script>
-  import gsap from 'gsap'
-  import { ScrollTrigger } from 'gsap/ScrollTrigger'
+    <footer class="ft" data-pagefind-ignore>
+      <div class="fw">
+        <div class="fg">
+          <div class="fb">
+            <img class="fl" src={`${landingMedia}/logo.png`} alt={brand} loading="lazy" />
+            <p>Hunian asri idaman keluarga. Kawasan hunian persembahan HIPILAND di Parung Panjang dengan lingkungan hijau, taman buah, dan fasilitas kawasan untuk kehidupan keluarga.</p>
+          </div>
+          <div>
+            <h4>Menu</h4>
+            <ul>{footerNavigation.map(({ href, label }) => <li><a {href}>{label}</a></li>)}</ul>
+          </div>
+          <div>
+            <h4>Tipe Rumah</h4>
+            <ul>
+              {units.map(({ slug, title, landArea, buildingArea }) => {
+                const area = [landArea != null && `LT ${landArea}`, buildingArea != null && `LB ${buildingArea}`].filter(Boolean)
+                return <li><a href={`#tipe-${slug}`}>{title}{area.length > 0 && ` · ${area.join(' / ')}`}</a></li>
+              })}
+            </ul>
+          </div>
+          <div>
+            <h4>Hubungi Kami</h4>
+            <p class="fa">{brand}<br />{settings?.officeAddress || 'Lumpang, Kec. Parung Panjang, Kab. Bogor, Jawa Barat 16360'}</p>
+            <a class="fbtn" href={visitLink} target={chatTarget} rel="noopener"><WhatsAppIcon size={18} /> Chat WhatsApp</a>
+            <a class="fm" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps ↗</a>
+          </div>
+        </div>
+        <div class="fz">
+          <span>© 2026 Serpong Garden Village · HIPILAND. Developed by PT Hakiki Persada Indah.</span>
+          <span>Gambar adalah ilustrasi. Harga, promo, dan ketersediaan dapat berubah. *S&amp;K berlaku.</span>
+        </div>
+      </div>
+    </footer>
 
-  gsap.registerPlugin(ScrollTrigger)
-  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-    gsap.from('[data-intro]', { y: 15, opacity: 0, duration: 0.65, stagger: 0.08, ease: 'power2.out' })
-    gsap.from('.hero-media img', { scale: 1.045, duration: 1.5, ease: 'power2.out' })
-    document.querySelectorAll('[data-reveal]').forEach((element) => {
-      if (element.getBoundingClientRect().top < innerHeight) return
-      gsap.from(element, {
-        y: 22, opacity: 0, duration: 0.62, ease: 'power2.out',
-        scrollTrigger: { trigger: element, start: 'top 92%', once: true },
-      })
-    })
-  })
+    <a class="wa" href={visitLink} target={chatTarget} rel="noopener" aria-label={whatsapp ? 'Chat WhatsApp' : 'Hubungi admin'}>
+      <WhatsAppIcon size={25} />
+    </a>
+    <dialog id="lb" aria-label="Pratinjau gambar">
+      <button type="button" aria-label="Tutup pratinjau">×</button>
+      <img alt="" />
+    </dialog>
 
-  document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) return
-    const card = event.target.closest<HTMLElement>('[data-unit-link]')
-    if (card?.dataset.unitLink) {
-      window.dispatchEvent(new CustomEvent('sgv:select-unit', { detail: card.dataset.unitLink }))
-    }
-    const enquiry = event.target.closest<HTMLElement>('[data-enquiry-unit]')
-    const field = document.querySelector<HTMLSelectElement>('.enquiry-form select[name="unit"]')
-    if (field && enquiry?.dataset.enquiryUnit) field.value = enquiry.dataset.enquiryUnit
-  })
-
-  const form = document.querySelector<HTMLFormElement>('.enquiry-form')
-  form?.addEventListener('submit', async (event) => {
-    event.preventDefault()
-    const data = new FormData(form)
-    const unitField = form.elements.namedItem('unit') as HTMLSelectElement
-    const unit = unitField.value ? unitField.selectedOptions[0].text : 'Belum memilih tipe'
-    const message = [form.dataset.message || 'Halo, saya ingin bertanya tentang Serpong Garden Village.',
-      `Nama: ${String(data.get('name')).trim()}`, `Tipe: ${unit}`, `Keperluan: ${data.get('purpose')}`].join('\n')
-    const body = encodeURIComponent(message)
-    if (form.dataset.whatsapp) {
-      location.href = `https://wa.me/${form.dataset.whatsapp}?text=${body}`
-    } else if (form.dataset.email) {
-      location.href = `mailto:${encodeURIComponent(form.dataset.email)}?subject=Serpong%20Garden%20Village&body=${body}`
-    } else {
-      const status = form.querySelector('[role="status"]')
-      if (!status) return
-      try {
-        await navigator.clipboard.writeText(message)
-        status.textContent = 'Pesan survei disalin.'
-      } catch {
-        status.textContent = message
-      }
-    }
-  })
-</script>
+    <script>
+      import '@/scripts/landing'
+    </script>
+  </body>
+</html>
