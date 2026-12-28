@@ -16,8 +16,8 @@ type Settings = {
 }
 export type Unit = {
   _id: string; title: string; slug: string; projectId?: string; description?: string; coverImage?: Photo; startingPrice?: number
-  priceNote?: string; landArea?: number; buildingArea?: number; bedrooms?: number; bathrooms?: number
-  carports?: number; availability?: string; specifications?: string; floorPlans?: Photo[]
+  priceNote?: string; landArea?: number; buildingArea?: number; dimensions?: string; bedrooms?: number; bathrooms?: number
+  carports?: number; availability?: string; specifications?: string; floorPlans?: Photo[]; gallery?: Media[]
   brochureUrl?: string; callToAction?: Cta
 }
 type Project = {
@@ -76,7 +76,7 @@ export function embedUrl(value: string) {
 }
 
 const unitFields = `_id,title,"slug":slug.current,"projectId":project._ref,description,coverImage,startingPrice,priceNote,
-  landArea,buildingArea,bedrooms,bathrooms,carports,availability,specifications,floorPlans,
+  landArea,buildingArea,dimensions,bedrooms,bathrooms,carports,availability,specifications,floorPlans,gallery,
   "brochureUrl":brochure.asset->url,callToAction`
 const projectFields = `_id,title,description,address,city,mapUrl,location,nearbyPlaces,amenities,gallery,
   "brochureUrl":brochure.asset->url,sitePlan`

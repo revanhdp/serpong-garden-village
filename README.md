@@ -14,7 +14,18 @@ npm run preview
 
 Pagefind mengindeks HTML dalam `dist/` setelah build Astro. Gunakan preview hasil build untuk mencoba pencarian.
 
-Salin [.env.example](.env.example) ke `.env` untuk membaca data Sanity yang sudah diterbitkan. `SANITY_READ_TOKEN` hanya diperlukan untuk dataset privat dan disimpan sebagai secret build. Pengaturan situs, homepage, proyek, unit, dan artikel diatur di [Studio](studio/README.md). Pratinjau menggunakan foto ilustrasi dari Unsplash dan contoh rumah dari halaman 3 Canva saat belum ada konten. Isi nomor WhatsApp sales di pengaturan situs untuk menerima permintaan survei melalui WhatsApp.
+Salin [.env.example](.env.example) ke `.env` untuk membaca data Sanity yang sudah diterbitkan. `SANITY_READ_TOKEN` hanya diperlukan untuk dataset privat dan disimpan sebagai secret build. Pengaturan situs, homepage, proyek, unit, dan artikel diatur di [Studio](studio/README.md). Untuk pratinjau katalog dengan data contoh lokal, jalankan `SANITY_PROJECT_ID= npm run build`. Dengan project ID terisi, katalog dan promo memakai konten terbit. Isi nomor WhatsApp sales di pengaturan situs untuk menerima permintaan survei melalui WhatsApp.
+
+## Memperbarui landing page
+
+Jalankan `npm --prefix studio run dev` dari direktori ini untuk membuka Studio lokal. Frontend mengambil konten yang telah dipublikasikan saat Astro melakukan build.
+
+- **Pengaturan situs** mengatur nama, logo, WhatsApp, alamat, dan teks footer.
+- **Homepage** mengatur judul, deskripsi, foto hero, keunggulan, urutan tipe unggulan, dan promo bertanggal.
+- **Tipe unit** mengatur harga, foto fasad, denah, dan foto galeri di tab masing-masing. Urutan galeri mengikuti urutan foto di Studio.
+- **Proyek** mengatur masterplan, tautan peta, dan daftar lokasi terdekat.
+
+Untuk menguji koneksi produksi, ubah satu caption galeri di Studio dan klik Publish. Periksa build baru di Cloudflare lalu buka tab tipe tersebut pada situs yang telah dideploy. Draf dan perubahan yang belum melalui build tidak muncul di situs publik.
 
 ## Cloudflare Workers dan webhook
 

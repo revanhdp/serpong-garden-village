@@ -37,3 +37,11 @@ merender blok foto/video Portable Text, serta menyaring artikel berdasarkan
 `publishedAt` dan promo berdasarkan `startsAt`/`endsAt`. Field tanggal tidak otomatis
 menjadwalkan publikasi atau menghapus konten dari website. Schema ini belum mencakup
 integrasi frontend, webhook rebuild, atau deployment.
+
+## Impor konten landing page lokal
+
+Jalankan `npm run import:landing` dari direktori Studio menggunakan akun CLI yang memiliki akses tulis ke project `nw4i9fgg`, dataset `production`. Jika CLI meminta autentikasi, jalankan `npx sanity login` dengan akun proyek lalu ulangi perintah impor.
+
+Impor menyiapkan draf pengaturan situs, homepage, proyek, dan empat tipe rumah dari data contoh lokal. Aset gambar diunggah ke dataset. Unit dicocokkan berdasarkan proyek beserta ID, slug, atau nama tipe asal. Nama yang berubah tetap dapat dicocokkan melalui slug asal. Field yang sudah terisi dipertahankan dan item galeri baru ditambahkan di akhir.
+
+Setelah verifikasi impor berhasil, periksa draf di Studio. Konfirmasi status pemasaran proyek, ketersediaan unit, harga, dan tanggal berlaku promo dari sales. Sumber lokal tidak menetapkan status atau tanggal tersebut. Untuk menayangkan konten, publikasikan proyek, tipe unit, pengaturan situs, kemudian homepage.

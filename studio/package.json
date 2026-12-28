@@ -9,6 +9,7 @@
     "deploy": "sanity deploy",
     "deploy-graphql": "sanity graphql deploy",
     "dev": "sanity dev",
+    "import:landing": "sanity exec migrations/import-landing.mjs --with-user-token",
     "start": "sanity start"
   },
   "keywords": [
@@ -16,10 +17,10 @@
   ],
   "dependencies": {
     "@sanity/icons": "^5.4.1",
-    "@sanity/vision": "^7.0.0",
+    "@sanity/vision": "^7.1.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "sanity": "^7.0.0",
+    "sanity": "^7.1.0",
     "styled-components": "^6.1.18"
   },
   "devDependencies": {

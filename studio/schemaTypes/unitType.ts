@@ -70,6 +70,7 @@ export default defineType({
       type: 'number',
       validation: (rule) => rule.required().positive(),
     }),
+    defineField({name: 'dimensions', title: 'Dimensi tanah (m)', type: 'string'}),
     defineField({
       name: 'bedrooms',
       title: 'Kamar tidur',

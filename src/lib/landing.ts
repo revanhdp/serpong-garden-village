@@ -14,6 +14,15 @@ const referenceUnits = [
   { slug: 'daisy', title: 'Daisy', landArea: 60, buildingArea: 30, dimensions: '6 × 10', price: '300 Jutaan', installment: '1.9 jutaan' },
 ]
 
+const standardDescription = 'Rumah modern dengan 2 kamar tidur, 1 kamar mandi, dan 1 carport'
+const mezzanineDescription = `${standardDescription}, plus opsi mezzanine di Serpong Garden Village.`
+const referenceDescriptions: Record<string, string> = {
+  cattleya: `${standardDescription} di Serpong Garden Village.`,
+  alexandra: mezzanineDescription,
+  laurent: mezzanineDescription,
+  daisy: 'Rumah tumbuh untuk keluarga muda. Mulai dari versi compact, bisa berkembang sesuai kebutuhan keluarga.',
+}
+
 const interiorImages = [
   { src: `${landingMedia}/kamar-utama.jpg`, caption: 'Kamar utama' },
   { src: `${landingMedia}/kamar-anak.jpg`, caption: 'Kamar anak' },
@@ -27,8 +36,8 @@ const interiorImages = [
 export const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
 const number = new Intl.NumberFormat('id-ID')
 
-export function landingUnits(published: Unit[]) {
-  const entries = published.length
+export function landingUnits(published?: Unit[]) {
+  const entries = published
     ? published.map((unit) => ({
         slug: unit.slug,
         title: unit.title,
@@ -49,13 +58,13 @@ export function landingUnits(published: Unit[]) {
     }
     const publishedPlans = (unit?.floorPlans || []).flatMap((plan) => {
       const src = photoUrl(plan, 1200)
-      return src ? [{ src, caption: plan.alt || `Denah ${title}`, floorPlan: true }] : []
+      return src ? [{ src, caption: plan.alt || `Denah ${title}` }] : []
     })
-    const plans = publishedPlans.length || !reference
+    const plans = unit || !reference
       ? publishedPlans
-      : [{ src: `${landingMedia}/${reference.slug}-plan.jpg`, caption: `Denah ${title}`, floorPlan: true }]
+      : [{ src: `${landingMedia}/${reference.slug}-plan.jpg`, caption: `Denah ${title}` }]
 
-    const dimensions = unit?.landArea != null || unit?.buildingArea != null ? unit : reference
+    const dimensions = unit ?? reference
     const landArea = dimensions?.landArea
     const buildingArea = dimensions?.buildingArea
     const price = unit
@@ -63,21 +72,27 @@ export function landingUnits(published: Unit[]) {
         ? `${number.format(unit.startingPrice / 1_000_000)} Juta`
         : IDR.format(unit.startingPrice))
       : reference?.price
+    const galleryPhotos = unit?.gallery?.flatMap((item) => {
+      if (item._type !== 'contentImage') return []
+      const src = photoUrl(item, 1200)
+      return src ? [{ src, caption: item.caption || item.alt || title }] : []
+    })
     const photos = [
-      { ...facade, floorPlan: false },
+      facade,
       ...plans,
-      ...interiorImages.map((image) => ({ ...image, floorPlan: false })),
-      ...(reference?.slug === 'daisy' ? daisyImages.slice(1).map((image, index) => ({
-        src: image.src, caption: `Daisy ${index + 2}`, floorPlan: false,
+      ...(unit ? galleryPhotos || [] : interiorImages),
+      ...(!unit && reference?.slug === 'daisy' ? daisyImages.slice(1).map(({ src, alt }) => ({
+        src, caption: alt,
       })) : []),
     ]
 
     return {
       slug, title, facade, photos, landArea, buildingArea, price,
-      dimensions: dimensions === reference ? reference?.dimensions : undefined,
+      dimensions: dimensions?.dimensions,
       installment: unit?.priceNote || (!unit && reference ? `Cicilan ${reference.installment}/bulan` : undefined),
       brochure: safeHref(unit?.brochureUrl),
       description: unit?.description,
+      cardDescription: unit ? unit.description : referenceDescriptions[slug],
       specifications: unit?.specifications,
       features: [
         unit?.bedrooms != null && `${unit.bedrooms} KT`,

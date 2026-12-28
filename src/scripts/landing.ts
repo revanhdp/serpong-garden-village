@@ -221,3 +221,89 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     observer.observe(element)
   }
 }
+
+function initUnitCoverflow() {
+  const track = document.querySelector<HTMLElement>('#cards')
+  const controls = document.querySelector<HTMLElement>('.unit-catalog-controls')
+  if (!track || !controls) return
+
+  const cards = [...track.querySelectorAll<HTMLElement>('.unit-card')]
+  const dots = [...controls.querySelectorAll<HTMLButtonElement>('[data-unit-dot]')]
+  const rotation = controls.querySelector<HTMLButtonElement>('.unit-rotation')!
+  let active = 0
+  let paused = false
+  let visible = false
+  let startX: number | undefined
+  let dragged = false
+
+  function select(index: number) {
+    active = (index + cards.length) % cards.length
+    cards.forEach((card, i) => {
+      const offset = (i - active + cards.length) % cards.length
+      let position = 'hidden'
+      if (offset === 0) position = 'active'
+      else if (offset === 1) position = 'next'
+      else if (offset === cards.length - 1) position = 'previous'
+      card.dataset.position = position
+      card.setAttribute('aria-hidden', String(i !== active))
+      card.querySelector<HTMLElement>('.unit-card-body')!.inert = i !== active
+      dots[i].setAttribute('aria-current', String(i === active))
+    })
+  }
+
+  track.classList.add('is-coverflow')
+  controls.hidden = false
+  select(active)
+  dots.forEach((dot, index) => dot.addEventListener('click', () => select(index)))
+  track.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return
+    startX = event.clientX
+    dragged = false
+  })
+  track.addEventListener('pointercancel', () => { startX = undefined })
+  track.addEventListener('pointerleave', () => { startX = undefined })
+  track.addEventListener('pointerup', (event) => {
+    if (!event.isPrimary || startX === undefined) return
+    const distance = event.clientX - startX
+    startX = undefined
+    dragged = Math.abs(distance) > 40
+    if (dragged) select(active + (distance < 0 ? 1 : -1))
+  })
+  track.addEventListener('click', (event) => {
+    if (dragged && event.detail > 0) {
+      dragged = false
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
+    const card = event.target instanceof Element && event.target.closest<HTMLElement>('.unit-card')
+    if (card && cards.indexOf(card) !== active) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      select(cards.indexOf(card))
+    }
+  }, true)
+
+  function updateRotation() {
+    rotation.hidden = reducedMotion.matches
+    rotation.textContent = paused ? '▶' : 'Ⅱ'
+    rotation.setAttribute('aria-label', paused ? 'Lanjutkan pergantian otomatis' : 'Jeda pergantian otomatis')
+  }
+  rotation.addEventListener('click', () => {
+    paused = !paused
+    updateRotation()
+  })
+  reducedMotion.addEventListener('change', updateRotation)
+  updateRotation()
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }).observe(track)
+  }
+  window.setInterval(() => {
+    if (visible && !document.hidden && !paused && !reducedMotion.matches && startX === undefined &&
+        !track.matches(':hover, :focus-within') && !controls.matches(':hover, :focus-within')) {
+      select(active + 1)
+    }
+  }, 3600)
+}
+initUnitCoverflow()
