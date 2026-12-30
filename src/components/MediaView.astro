@@ -1,16 +1,21 @@
 ---
 import { Play } from 'lucide-react'
-import { embedUrl, photoUrl, type Media } from '@/lib/content'
+import { embedUrl, photoUrl, videoFileUrl, type Media } from '@/lib/content'
 interface Props { media: Media; width?: number; height?: number; class?: string; deferVideo?: boolean }
 const { media, width = 1000, height, class: className, deferVideo = false } = Astro.props
 const url = media._type === 'video' ? embedUrl(media.url) : undefined
+const fileUrl = media._type === 'video' ? videoFileUrl(media) : undefined
 const image = media._type === 'video' ? photoUrl(media.poster, width, height) : photoUrl(media, width, height)
 const playUrl = deferVideo && url ? new URL(url) : undefined
 playUrl?.searchParams.set('autoplay', '1')
 ---
-{(url || image) && (
+{(fileUrl || url || image) && (
   <figure class:list={['media-view', className]}>
-    {media._type === 'video' && playUrl ? (
+    {media._type === 'video' && fileUrl ? (
+      <video src={fileUrl} poster={image} controls playsinline preload="none" aria-label={media.title}>
+        <a href={fileUrl}>Buka video</a>
+      </video>
+    ) : media._type === 'video' && playUrl ? (
       <div class="media-video-stage" data-video-stage>
         <a class="media-video-cover" data-play-video href={media.url} target="_blank" rel="noopener noreferrer" aria-label={`Putar ${media.title}`}>
           {image && <img src={image} alt="" loading="lazy" decoding="async" />}
@@ -25,16 +30,23 @@ playUrl?.searchParams.set('autoplay', '1')
     ) : image && (
       <img src={image} alt={media._type === 'contentImage' ? media.alt || '' : media.poster?.alt || ''} loading="lazy" decoding="async" />
     )}
-    {media._type === 'video' && playUrl ? (
+    {media._type === 'video' && (fileUrl || playUrl) ? (
       <figcaption class="media-video-caption">
         <div><strong>{media.title}</strong>{media.caption && <p>{media.caption}</p>}</div>
-        <a href={media.url} target="_blank" rel="noopener noreferrer">Buka video asli</a>
+        <a href={fileUrl || media.url} target="_blank" rel="noopener noreferrer">Buka video asli</a>
       </figcaption>
     ) : media.caption && <figcaption>{media.caption}</figcaption>}
   </figure>
 )}
 
 <style>
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #10281e;
+  }
+
   .media-video-stage {
     aspect-ratio: 16 / 9;
     background: var(--olive-dark);

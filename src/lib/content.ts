@@ -6,7 +6,7 @@ type Photo = {
   _type: 'contentImage'; _key?: string; asset?: { _ref: string }; src?: string; alt?: string; caption?: string
   kind?: 'actual' | 'rendering' | 'construction' | 'floorPlan' | 'other'
 }
-type Video = { _type: 'video'; _key?: string; title: string; url: string; poster?: Photo; caption?: string }
+type Video = { _type: 'video'; _key?: string; title: string; url?: string; fileUrl?: string; poster?: Photo; caption?: string }
 export type Media = Photo | Video
 type Cta = { label: string; href: string }
 type Seo = { metaTitle?: string; metaDescription?: string; ogImage?: Photo }
@@ -21,7 +21,7 @@ export type Unit = {
   brochureUrl?: string; callToAction?: Cta
 }
 type Project = {
-  _id: string; title: string; description?: string; address?: string; city?: string; mapUrl?: string
+  _id: string; title: string; description?: string; address?: string; city?: string; mapUrl?: string; mapEmbedUrl?: string
   location?: { lat: number; lng: number }; nearbyPlaces?: { _key: string; name: string; travelTimeMinutes?: number; distanceKm?: number }[]
   amenities?: string[]; gallery?: Media[]; brochureUrl?: string; sitePlan?: Photo
 }
@@ -58,7 +58,8 @@ export function safeHref(value?: string) {
   if (/^\/(?!\/)|^#|^(https?:\/\/|mailto:|tel:)/i.test(value)) return value
 }
 
-export function embedUrl(value: string) {
+export function embedUrl(value?: string) {
+  if (!value) return undefined
   try {
     const url = new URL(value)
     if (url.protocol !== 'https:') return undefined
@@ -75,10 +76,16 @@ export function embedUrl(value: string) {
   } catch { return undefined }
 }
 
+export function videoFileUrl(video: Video) {
+  return video.fileUrl?.startsWith('https://cdn.sanity.io/files/') ? video.fileUrl : undefined
+}
+
+const videoFileField = '"fileUrl":file.asset->url'
+const mediaFields = `...,_type == "video" => { ${videoFileField} }`
 const unitFields = `_id,title,"slug":slug.current,"projectId":project._ref,description,coverImage,startingPrice,priceNote,
-  landArea,buildingArea,dimensions,bedrooms,bathrooms,carports,availability,specifications,floorPlans,gallery,
+  landArea,buildingArea,dimensions,bedrooms,bathrooms,carports,availability,specifications,floorPlans,gallery[]{${mediaFields}},
   "brochureUrl":brochure.asset->url,callToAction`
-const projectFields = `_id,title,description,address,city,mapUrl,location,nearbyPlaces,amenities,gallery,
+const projectFields = `_id,title,description,address,city,mapUrl,mapEmbedUrl,location,nearbyPlaces,amenities,gallery[]{${mediaFields}},
   "brochureUrl":brochure.asset->url,sitePlan`
 const articleFields = `_id,title,"slug":slug.current,excerpt,coverImage,publishedAt,
   "author":author->name,"category":category->title,seo`
@@ -90,7 +97,7 @@ export async function getHome() {
     `{
       "settings": *[_id == "siteSettings"][0]{siteName,logo,whatsappNumber,whatsappMessage,email,officeAddress,mapUrl,socialLinks,footerText,seo},
       "home": *[_id == "homePage"][0]{
-        headline,description,heroImage,heroVideo,primaryCta,secondaryCta,highlights,gallery,faqs,testimonials,contactCta,seo,
+        headline,description,heroImage,heroVideo{...,${videoFileField}},primaryCta,secondaryCta,highlights,gallery[]{${mediaFields}},faqs,testimonials,contactCta,seo,
         "promotions": promotions[dateTime(startsAt) <= dateTime($now) && dateTime(endsAt) >= dateTime($now)],
         "featuredProjects": featuredProjects[]->{${projectFields}},
         "featuredUnitTypes": featuredUnitTypes[]->{${unitFields}},
@@ -108,7 +115,7 @@ export async function getHome() {
 export async function getArticles() {
   if (!client) return []
   return client.fetch<Article[]>(
-    `*[_type == "article" && ${articleFilter}] | order(publishedAt desc){${articleFields},body}`,
+    `*[_type == "article" && ${articleFilter}] | order(publishedAt desc){${articleFields},body[]{${mediaFields}}}`,
     { now: new Date().toISOString() },
   )
 }

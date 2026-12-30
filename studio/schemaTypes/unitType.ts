@@ -102,7 +102,13 @@ export default defineType({
       type: 'array',
       of: [defineArrayMember({type: 'contentImage'})],
     }),
-    defineField({name: 'gallery', title: 'Galeri / video tour', type: 'array', of: galleryMembers}),
+    defineField({
+      name: 'gallery',
+      title: 'Galeri, ilustrasi & video unit',
+      type: 'array',
+      description: 'Tambah Foto untuk ilustrasi interior show unit. Isi caption dan atur urutan foto di sini.',
+      of: galleryMembers,
+    }),
     defineField({
       name: 'brochure',
       title: 'Brosur PDF',

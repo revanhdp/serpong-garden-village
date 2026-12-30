@@ -5,8 +5,9 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import heroDisplayFont from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url'
 import LocationMap from '@/components/LocationMap.astro'
+import MediaView from '@/components/MediaView.astro'
 import WhatsAppIcon from '@/components/WhatsAppIcon.astro'
-import { getHome, photoUrl, safeHref } from '@/lib/content'
+import { embedUrl, getHome, photoUrl, safeHref, videoFileUrl } from '@/lib/content'
 import { daisyImages, IDR, landingMedia, landingUnits } from '@/lib/landing'
 import '@/styles/landing.css'
 
@@ -31,7 +32,7 @@ const socialImage = photoUrl(home?.seo?.ogImage || settings?.seo?.ogImage, 1200,
 const ogImage = Astro.site || socialImage.startsWith('https://') ? new URL(socialImage, Astro.site).href : undefined
 
 const number = settings?.whatsappNumber?.replace(/[+\s()-]/g, '')
-const whatsapp = number && /^\d{8,15}$/.test(number) ? `https://wa.me/${number}` : undefined
+const whatsapp = number && /^[1-9]\d{7,14}$/.test(number) ? `https://wa.me/${number}` : undefined
 const visitMessage = settings?.whatsappMessage || 'Halo, saya ingin menjadwalkan visit ke Serpong Garden Village.'
 const whatsappLink = (message: string, fallback = '#kontak') =>
   whatsapp ? `${whatsapp}?text=${encodeURIComponent(message)}` : fallback
@@ -42,8 +43,10 @@ const mapUrl = safeHref(project?.mapUrl || settings?.mapUrl) ||
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     project?.location ? `${project.location.lat},${project.location.lng}` : 'Serpong Garden Village Parung Panjang',
   )}`
-const galleryVideo = [...(home?.gallery || []), ...(project?.gallery || [])].find((item) => item._type === 'video')
-const videoUrl = safeHref(home?.heroVideo?.url) || safeHref(galleryVideo?.url)
+const mapEmbedUrl = project?.mapEmbedUrl
+const hasMapEmbed = mapEmbedUrl && /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(mapEmbedUrl)
+const tourVideo = [home?.heroVideo, ...(home?.gallery || []), ...(project?.gallery || [])]
+  .find((item) => item?._type === 'video' && (videoFileUrl(item) || embedUrl(item.url)))
 
 const price = Math.min(...published.flatMap(({ startingPrice }) => startingPrice && startingPrice > 0 ? [startingPrice] : []))
 const heroPrice = Number.isFinite(price) ? (
@@ -53,7 +56,7 @@ const navigation = [
   { href: '#home', label: 'Home' },
   { href: '#tipe', label: 'Tipe & Harga' },
   { href: '#lokasi', label: 'Lokasi' },
-  { href: '#video', label: 'Vidio' },
+  { href: '#video', label: 'Video' },
   { href: '#kontak', label: 'Kontak' },
 ]
 const footerNavigation = [...navigation.slice(0, 2), ...(units.length ? [{ href: '#denah', label: 'Denah' }] : []), navigation[2], navigation[4]]
@@ -232,6 +235,7 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
                   </figure>
                 ))}
               </div>
+              {unit.videos.map((media) => <MediaView class="tour-video" {media} deferVideo />)}
               {(unit.features || unit.description || unit.specifications || unit.brochure) && (
                 <div class="unit-notes">
                   {unit.features && <p>{unit.features}</p>}
@@ -299,7 +303,9 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           </div>
           <div class="lc rv">
             <div class="lm">
-              <LocationMap />
+              {hasMapEmbed
+                ? <iframe class="map-embed" src={mapEmbedUrl} title={`Peta lokasi ${brand}`} loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                : <LocationMap />}
               <a class="btn" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps</a>
             </div>
             <div class="ll">
@@ -312,16 +318,11 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
 
       <section id="video">
         <div class="w">
-          <span class="tag">Vidio</span>
+          <span class="tag">Video</span>
           <h2>Lihat langsung suasana kawasan</h2>
-          <div class="vd">
-            <div>
-              {videoUrl
-                ? <a class="play" href={videoUrl} target="_blank" rel="noopener" aria-label="Putar video tur Serpong Garden Village">▶</a>
-                : <span class="play" aria-label="Video tur belum tersedia" role="img">▶</span>}
-              <p>Tonton video tur Serpong Garden Village</p>
-            </div>
-          </div>
+          {tourVideo
+            ? <MediaView class="tour-video" media={tourVideo} deferVideo />
+            : <div class="vd"><p>Video tur belum tersedia.</p></div>}
         </div>
       </section>
 
@@ -391,9 +392,11 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
       </div>
     </footer>
 
-    <a class="wa" href={visitLink} target={chatTarget} rel="noopener" aria-label={whatsapp ? 'Chat WhatsApp' : 'Hubungi admin'}>
-      <WhatsAppIcon size={25} />
-    </a>
+    {whatsapp && (
+      <a class="wa" href={visitLink} target="_blank" rel="noopener" aria-label="Chat WhatsApp">
+        <WhatsAppIcon size={25} />
+      </a>
+    )}
     <dialog id="lb" aria-label="Pratinjau gambar">
       <button type="button" aria-label="Tutup pratinjau">×</button>
       <img alt="" />

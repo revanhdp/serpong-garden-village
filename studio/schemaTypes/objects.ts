@@ -48,15 +48,28 @@ export const video = defineType({
   title: 'Video',
   type: 'object',
   icon: PlayIcon,
+  validation: (rule) => rule.custom((value) => {
+    if (!value) return true
+    const file = value.file
+    const hasFile = Boolean(file && typeof file === 'object' && 'asset' in file && file.asset)
+    return hasFile !== Boolean(value.url) || 'Isi salah satu sumber video: file atau tautan.'
+  }),
   fields: [
     defineField({name: 'title', type: 'string', validation: (rule) => rule.required()}),
     defineField({
+      name: 'file',
+      title: 'Unggah video',
+      type: 'file',
+      options: {accept: 'video/mp4,video/webm'},
+      description: 'Pilih file MP4 atau WebM.',
+    }),
+    defineField({
       name: 'url',
+      title: 'Tautan video',
       type: 'url',
-      description: 'URL video YouTube atau Vimeo. File video tidak diunggah ke asset Sanity.',
+      description: 'Masukkan URL video YouTube atau Vimeo jika menggunakan tautan.',
       validation: (rule) =>
         rule
-          .required()
           .uri({scheme: ['https']})
           .custom((value) => {
             if (!value) return true

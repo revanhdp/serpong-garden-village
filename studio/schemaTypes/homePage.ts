@@ -17,7 +17,12 @@ export default defineType({
       type: 'contentImage',
       validation: (rule) => rule.required(),
     }),
-    defineField({name: 'heroVideo', title: 'Video utama (opsional)', type: 'video'}),
+    defineField({
+      name: 'heroVideo',
+      title: 'Video tur kawasan',
+      type: 'video',
+      description: 'Tampil di beranda dan halaman Galeri. Unggah file atau masukkan tautan YouTube/Vimeo.',
+    }),
     defineField({
       name: 'primaryCta',
       title: 'Tombol utama',

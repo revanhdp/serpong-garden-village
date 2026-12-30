@@ -58,9 +58,19 @@ export default defineType({
     defineField({name: 'location', title: 'Koordinat lokasi', type: 'geopoint'}),
     defineField({
       name: 'mapUrl',
-      title: 'Tautan peta',
+      title: 'Tautan Google Maps',
       type: 'url',
+      description: 'Tautan yang dibuka saat pengunjung menekan tombol Buka di Google Maps.',
       validation: (rule) => rule.uri({scheme: ['https']}),
+    }),
+    defineField({
+      name: 'mapEmbedUrl',
+      title: 'Peta interaktif Google Maps',
+      type: 'url',
+      description: 'Di Google Maps, pilih Bagikan → Sematkan peta, lalu salin hanya URL dari atribut src.',
+      validation: (rule) => rule.uri({scheme: ['https']}).custom((value) =>
+        !value || /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(value) ||
+        'Gunakan URL sematan dari Google Maps.'),
     }),
     defineField({
       name: 'amenities',

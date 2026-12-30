@@ -1,4 +1,4 @@
-import { photoUrl, safeHref, type Unit } from './content'
+import { embedUrl, photoUrl, safeHref, videoFileUrl, type Unit } from './content'
 
 export const landingMedia = '/media/landing'
 export const daisyImages = [
@@ -88,6 +88,8 @@ export function landingUnits(published?: Unit[]) {
 
     return {
       slug, title, facade, photos, landArea, buildingArea, price,
+      videos: unit?.gallery?.filter((item) =>
+        item._type === 'video' && (videoFileUrl(item) || embedUrl(item.url))) || [],
       dimensions: dimensions?.dimensions,
       installment: unit?.priceNote || (!unit && reference ? `Cicilan ${reference.installment}/bulan` : undefined),
       brochure: safeHref(unit?.brochureUrl),

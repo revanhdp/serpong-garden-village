@@ -5,7 +5,9 @@ export function selectGallery(homeGallery?: Media[], projectGallery?: Media[], f
   const items = homeGallery?.length ? homeGallery : projectGallery?.length ? projectGallery : demoGallery
   const featuredEmbed = featuredVideo && embedUrl(featuredVideo.url)
   const alreadyIncluded = featuredVideo && items.some((item) => item._type === 'video' && (
-    item.url === featuredVideo.url || (featuredEmbed && embedUrl(item.url) === featuredEmbed)
+    (featuredVideo.fileUrl && item.fileUrl === featuredVideo.fileUrl) ||
+    (featuredVideo.url && item.url === featuredVideo.url) ||
+    (featuredEmbed && embedUrl(item.url) === featuredEmbed)
   ))
 
   return { items, featured: alreadyIncluded ? undefined : featuredVideo, illustrative: items === demoGallery }
