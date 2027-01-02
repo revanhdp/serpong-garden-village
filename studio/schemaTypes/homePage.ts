@@ -2,10 +2,11 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import {HomeIcon} from '@sanity/icons/Home'
 import {StarIcon} from '@sanity/icons/Star'
 import {galleryMembers} from './objects'
+import {editableFields} from './editableFields'
 
-export default defineType({
+const schema = defineType({
   name: 'homePage',
-  title: 'Homepage',
+  title: 'Galeri video',
   type: 'document',
   icon: HomeIcon,
   fields: [
@@ -21,7 +22,8 @@ export default defineType({
       name: 'heroVideo',
       title: 'Video tur kawasan',
       type: 'video',
-      description: 'Tampil di beranda dan halaman Galeri. Unggah file atau masukkan tautan YouTube/Vimeo.',
+      description:
+        'Tampil di beranda dan halaman Galeri. Unggah file atau masukkan tautan YouTube/Vimeo.',
     }),
     defineField({
       name: 'primaryCta',
@@ -64,6 +66,23 @@ export default defineType({
     }),
     defineField({name: 'gallery', title: 'Galeri', type: 'array', of: galleryMembers}),
     defineField({
+      name: 'videos',
+      title: 'Daftar video',
+      type: 'array',
+      description:
+        'Semua video bisa dilihat di Galeri. Tandai satu video untuk beranda. Jika belum ada pilihan, video pertama akan tampil di beranda.',
+      of: [defineArrayMember({type: 'video'})],
+      validation: (rule) =>
+        rule.custom((items) => {
+          const videos = items as {featured?: boolean}[] | undefined
+          return (
+            !videos ||
+            videos.filter(({featured}) => featured).length <= 1 ||
+            'Pilih maksimal satu video untuk tampil di beranda.'
+          )
+        }),
+    }),
+    defineField({
       name: 'promotions',
       title: 'Promo',
       type: 'array',
@@ -91,5 +110,7 @@ export default defineType({
     defineField({name: 'contactCta', title: 'Ajakan menghubungi sales', type: 'callToAction'}),
     defineField({name: 'seo', type: 'seo'}),
   ],
-  preview: {select: {title: 'headline', media: 'heroImage'}},
+  preview: {prepare: () => ({title: 'Galeri video'})},
 })
+
+export default {...schema, fields: editableFields(schema.fields, ['videos'])}

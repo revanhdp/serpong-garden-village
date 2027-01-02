@@ -1,9 +1,17 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sgv",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/leads"]
+  },
+  "d1_databases": [{
+    "binding": "LEADS_DB",
+    "database_name": "sgv-leads",
+    "database_id": "9b9c2f16-472d-4dc4-99d8-d44f49277f48"
+  }]
 }

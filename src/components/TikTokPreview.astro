@@ -1,0 +1,179 @@
+---
+import { Play, X } from 'lucide-react'
+import { landingMedia } from '@/lib/landing'
+
+interface Props {
+  title: string
+  href: string
+  embedUrl?: string
+  cover?: string
+}
+const { title, href, embedUrl, cover } = Astro.props
+const Card = embedUrl ? 'button' : 'a'
+---
+
+<div class="tiktok-preview" data-tiktok-preview>
+  <Card
+    class="tiktok-cover"
+    type={embedUrl ? 'button' : undefined}
+    href={embedUrl ? undefined : href}
+    target={embedUrl ? undefined : '_blank'}
+    rel={embedUrl ? undefined : 'noopener noreferrer'}
+    aria-haspopup={embedUrl ? 'dialog' : undefined}
+    aria-label={embedUrl ? `Putar ${title}` : `Buka ${title} di TikTok`}
+    data-preview-trigger
+  >
+    <img src={cover || `${landingMedia}/bougenville.jpg`} alt="" loading="lazy" decoding="async" />
+    <span class="tiktok-source" aria-hidden="true">TikTok</span>
+    <span class="tiktok-play"><Play size={22} fill="currentColor" aria-hidden="true" /></span>
+  </Card>
+  {embedUrl && (
+    <dialog class="tiktok-dialog" aria-label={title}>
+      <header class="tiktok-bar">
+        <strong>{title}</strong>
+        <form method="dialog">
+          <button type="submit" aria-label="Tutup video" autofocus><X size={20} aria-hidden="true" /></button>
+        </form>
+      </header>
+      <div data-tiktok-player></div>
+      <template>
+        <iframe src={embedUrl} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </template>
+    </dialog>
+  )}
+</div>
+
+<style>
+  .tiktok-cover {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    place-items: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 16px;
+    background: #203c2d url('/media/landing/bougenville.jpg') center / cover;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .tiktok-cover img {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .tiktok-cover img[hidden] {
+    display: none;
+  }
+
+  .tiktok-cover::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(180deg, #0d1d1570, #0d1d1514 55%, #0d1d1540);
+    content: '';
+  }
+
+  .tiktok-source {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: .35rem .65rem;
+    border-radius: 999px;
+    background: #142c21e8;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 700;
+  }
+
+  .tiktok-play {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    padding-left: 3px;
+    border-radius: 50%;
+    background: #f6f3e9;
+    color: #182d22;
+    box-shadow: 0 6px 24px #10281e52;
+    transition: transform 180ms ease;
+  }
+
+  .tiktok-cover:hover .tiktok-play,
+  .tiktok-cover:focus-visible .tiktok-play {
+    transform: scale(1.08);
+  }
+
+  .tiktok-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(90vw, 390px, 46dvh);
+    max-width: none;
+    max-height: 95dvh;
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 16px;
+    background: #13271d;
+    color: #fff;
+  }
+
+  .tiktok-dialog::backdrop {
+    background: #0a1b15cc;
+  }
+
+  .tiktok-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .3rem .45rem .3rem .9rem;
+  }
+
+  .tiktok-bar button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff18;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .tiktok-dialog [data-tiktok-player] :global(iframe) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 9 / 16;
+    border: 0;
+  }
+</style>
+
+<script>
+  for (const preview of document.querySelectorAll('[data-tiktok-preview]')) {
+    const cover = preview.querySelector<HTMLImageElement>('.tiktok-cover img')
+    cover?.addEventListener('error', () => { cover.hidden = true })
+    if (cover?.complete && cover.naturalWidth === 0) cover.hidden = true
+
+    const dialog = preview.querySelector('dialog')
+    const player = preview.querySelector('[data-tiktok-player]')
+    const template = preview.querySelector('template')
+    if (!dialog || !player || !template) continue
+
+    preview.querySelector('[data-preview-trigger]')?.addEventListener('click', () => {
+      dialog.showModal()
+      player.replaceChildren(template.content.cloneNode(true))
+    })
+    dialog.addEventListener('close', () => player.replaceChildren())
+  }
+</script>

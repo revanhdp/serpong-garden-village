@@ -1,3 +1,5 @@
+import { trackLead, trackWhatsAppClick } from './metaPixel'
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const mobile = matchMedia('(max-width: 800px)')
 
@@ -168,6 +170,15 @@ const form = document.querySelector<HTMLFormElement>('form.kc')
 const nameField = form?.querySelector<HTMLInputElement>('input[name="name"]')
 const unitField = form?.querySelector<HTMLSelectElement>('select[name="unit"]')
 const formStatus = form?.querySelector<HTMLElement>('[role="status"]')
+const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+const whatsappFallback = form?.querySelector<HTMLAnchorElement>('.lead-whatsapp')
+let pendingLead: { payload: string; id: string } | undefined
+
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return
+  const link = event.target.closest<HTMLAnchorElement>('a[href]')
+  if (link?.protocol === 'https:' && link.hostname === 'wa.me') trackWhatsAppClick()
+})
 
 for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-enquiry-unit][href="#kontak"]')) {
   link.addEventListener('click', () => {
@@ -184,25 +195,45 @@ form?.addEventListener('submit', async (event) => {
     return
   }
 
-  const data = new FormData(form)
-  const unit = unitField?.selectedOptions[0]?.text
-  const purpose = data.get('purpose')
-  const message = form.dataset.message
-    ? [form.dataset.message, `Nama: ${name}`, `Tipe: ${unit}`, `Keperluan: ${purpose}`].join('\n')
-    : `Halo, saya ${name}. Saya tertarik dengan tipe ${unit}. Keperluan: ${purpose}.`
-  const body = encodeURIComponent(message)
+  const unit = unitField?.selectedOptions[0]
+  const purpose = new FormData(form).get('purpose')
+  if (!unit || typeof purpose !== 'string' || !submitButton || submitButton.disabled || !formStatus) return
 
-  if (form.dataset.whatsapp) {
-    window.open(`${form.dataset.whatsapp}?text=${body}`, '_blank', 'noopener')
-  } else if (form.dataset.email) {
-    location.href = `mailto:${encodeURIComponent(form.dataset.email)}?subject=Serpong%20Garden%20Village&body=${body}`
-  } else if (formStatus) {
-    try {
-      await navigator.clipboard.writeText(message)
-      formStatus.textContent = 'Kontak admin belum tersedia. Pesan Anda sudah disalin.'
-    } catch {
-      formStatus.textContent = `Kontak admin belum tersedia. ${message}`
+  const input = { name, unitSlug: unit.value, unitTitle: unit.text, purpose }
+  const payload = JSON.stringify(input)
+  if (pendingLead?.payload !== payload) pendingLead = { payload, id: crypto.randomUUID() }
+  const { id } = pendingLead
+
+  const message = `Halo, saya ${name}. Saya tertarik dengan tipe ${unit.text}. Keperluan: ${purpose}.`
+  const whatsappUrl = form.dataset.whatsapp
+    ? `${form.dataset.whatsapp}?text=${encodeURIComponent(message)}`
+    : undefined
+  submitButton.disabled = true
+  formStatus.textContent = 'Menyimpan permintaan…'
+  if (whatsappFallback) whatsappFallback.hidden = true
+
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...input, id }),
+      signal: AbortSignal.timeout(8000),
+    })
+    if (response.status !== 204) throw new Error('Permintaan belum tersimpan')
+
+    pendingLead = undefined
+    trackLead(id)
+    form.reset()
+    formStatus.textContent = whatsappUrl ? 'Permintaan tercatat. Membuka WhatsApp…' : 'Permintaan Anda sudah tercatat.'
+    if (whatsappUrl) location.assign(whatsappUrl)
+  } catch {
+    formStatus.textContent = 'Permintaan belum bisa dicatat. Silakan coba lagi.'
+    if (whatsappUrl && whatsappFallback) {
+      whatsappFallback.href = whatsappUrl
+      whatsappFallback.hidden = false
     }
+  } finally {
+    submitButton.disabled = false
   }
 })
 nameField?.addEventListener('input', () => nameField.setCustomValidity(''))

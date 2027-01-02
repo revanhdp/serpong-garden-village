@@ -1,105 +1,71 @@
 ---
-import { Play } from 'lucide-react'
-import { embedUrl, photoUrl, videoFileUrl, type Media } from '@/lib/content'
-interface Props { media: Media; width?: number; height?: number; class?: string; deferVideo?: boolean }
-const { media, width = 1000, height, class: className, deferVideo = false } = Astro.props
-const url = media._type === 'video' ? embedUrl(media.url) : undefined
+import TikTokPreview from '@/components/TikTokPreview.astro'
+import { photoUrl, videoFileUrl, type Media } from '@/lib/content'
+import { resolveTikTokPreview } from '@/lib/tiktok'
+import { getVideoEmbed } from '../../shared/siteInputs'
+
+interface Props { media: Media; width?: number; height?: number; class?: string }
+const { media, width = 1000, height, class: className } = Astro.props
 const fileUrl = media._type === 'video' ? videoFileUrl(media) : undefined
+const publicUrl = media._type === 'video' && !fileUrl ? media.url : undefined
 const image = media._type === 'video' ? photoUrl(media.poster, width, height) : photoUrl(media, width, height)
-const playUrl = deferVideo && url ? new URL(url) : undefined
-playUrl?.searchParams.set('autoplay', '1')
+const tiktok = await resolveTikTokPreview(publicUrl, Boolean(image))
+const embed = tiktok ? undefined : getVideoEmbed(publicUrl)
 ---
-{(fileUrl || url || image) && (
+
+{(fileUrl || embed || tiktok || image) && (
   <figure class:list={['media-view', className]}>
     {media._type === 'video' && fileUrl ? (
-      <video src={fileUrl} poster={image} controls playsinline preload="none" aria-label={media.title}>
+      <video src={fileUrl} poster={image} controls playsinline preload="metadata" data-uploaded-video aria-label={media.title}>
         <a href={fileUrl}>Buka video</a>
       </video>
-    ) : media._type === 'video' && playUrl ? (
-      <div class="media-video-stage" data-video-stage>
-        <a class="media-video-cover" data-play-video href={media.url} target="_blank" rel="noopener noreferrer" aria-label={`Putar ${media.title}`}>
-          {image && <img src={image} alt="" loading="lazy" decoding="async" />}
-          <span><Play size={17} fill="currentColor" aria-hidden="true" /> Putar video</span>
-        </a>
-        <template>
-          <iframe src={playUrl.href} title={media.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        </template>
-      </div>
-    ) : media._type === 'video' && url ? (
-      <iframe src={url} title={media.title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    ) : media._type === 'video' && embed ? (
+      <iframe class:list={['media-player', { portrait: embed.vertical }]} src={embed.url} title={media.title}
+        loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    ) : media._type === 'video' && tiktok && publicUrl ? (
+      <TikTokPreview title={media.title} href={publicUrl} embedUrl={tiktok.embedUrl} cover={image || tiktok.cover} />
     ) : image && (
       <img src={image} alt={media._type === 'contentImage' ? media.alt || '' : media.poster?.alt || ''} loading="lazy" decoding="async" />
     )}
-    {media._type === 'video' && (fileUrl || playUrl) ? (
+    {media._type === 'video' && (fileUrl || embed || tiktok) ? (
       <figcaption class="media-video-caption">
         <div><strong>{media.title}</strong>{media.caption && <p>{media.caption}</p>}</div>
-        <a href={fileUrl || media.url} target="_blank" rel="noopener noreferrer">Buka video asli</a>
+        {(fileUrl || embed || tiktok?.embedUrl) && <a href={fileUrl || publicUrl} target="_blank" rel="noopener noreferrer">
+          {tiktok ? 'Buka di TikTok' : 'Buka video asli'}
+        </a>}
+        {fileUrl && <p class="media-video-error" data-video-error role="status"></p>}
       </figcaption>
     ) : media.caption && <figcaption>{media.caption}</figcaption>}
   </figure>
 )}
 
 <style>
-  video {
+  video,
+  .media-view .media-player {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 16 / 9;
+    border: 0;
     background: #10281e;
   }
 
-  .media-video-stage {
-    aspect-ratio: 16 / 9;
-    background: var(--olive-dark);
-  }
-
-  .media-video-cover {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 100%;
-    color: var(--paper);
-  }
-
-  .media-video-cover img {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .media-video-cover span {
-    position: relative;
-    display: flex;
-    gap: .55rem;
-    align-items: center;
-    min-height: 44px;
-    padding-inline: .9rem;
-    background: var(--olive-dark);
-    font-weight: 700;
-    font-size: .85rem;
-  }
-
-  .media-video-cover:focus-visible {
-    outline-offset: -5px;
-  }
-
-  .media-video-stage iframe {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .media-view .media-player.portrait {
+    aspect-ratio: 9 / 16;
+    max-width: 400px;
+    margin-inline: auto;
   }
 
   .media-video-caption {
     display: flex;
     justify-content: space-between;
-    align-items: start;
+    align-items: center;
     flex-wrap: wrap;
     gap: .4rem 1rem;
   }
 
   .media-video-caption strong {
     font-size: .95rem;
-    color: var(--ink);
   }
 
   .media-video-caption a {
@@ -109,20 +75,27 @@ playUrl?.searchParams.set('autoplay', '1')
     text-decoration: underline;
     text-underline-offset: .2em;
   }
+
+  .media-video-error {
+    flex-basis: 100%;
+  }
+
+  .media-video-error:empty {
+    display: none;
+  }
 </style>
 
 <script>
-  document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element) || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  function reportVideoError(video: HTMLVideoElement) {
+    const status = video.closest('figure')?.querySelector('[data-video-error]')
+    if (!status || !video.error) return
+    status.textContent = video.error.code >= 3
+      ? 'Video tidak bisa diputar di browser ini. Coba buka video asli.'
+      : 'Video gagal dimuat. Coba buka video asli.'
+  }
 
-    const cover = event.target.closest('[data-play-video]')
-    const stage = cover?.closest('[data-video-stage]')
-    const template = stage?.querySelector('template')
-    if (!stage || !template) return
-
-    event.preventDefault()
-    stage.replaceChildren(template.content.cloneNode(true))
-    stage.querySelector('iframe')?.focus({ preventScroll: true })
-  })
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-uploaded-video]')) {
+    video.addEventListener('error', () => reportVideoError(video))
+    reportVideoError(video)
+  }
 </script>

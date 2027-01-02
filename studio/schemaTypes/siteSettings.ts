@@ -1,9 +1,10 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {CogIcon} from '@sanity/icons/Cog'
+import {editableFields} from './editableFields'
 
-export default defineType({
+const schema = defineType({
   name: 'siteSettings',
-  title: 'Pengaturan situs',
+  title: 'Kontak sales',
   type: 'document',
   icon: CogIcon,
   fields: [
@@ -40,5 +41,7 @@ export default defineType({
     defineField({name: 'footerText', title: 'Teks footer', type: 'text', rows: 2}),
     defineField({name: 'seo', title: 'SEO default', type: 'seo'}),
   ],
-  preview: {select: {title: 'siteName', media: 'logo'}},
+  preview: {prepare: () => ({title: 'Kontak sales'})},
 })
+
+export default {...schema, fields: editableFields(schema.fields, ['whatsappNumber'])}

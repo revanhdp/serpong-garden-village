@@ -8,6 +8,7 @@ import instrumentSerifItalicUrl from '@fontsource/instrument-serif/files/instrum
 import '../styles/global.css'
 import { ArrowDown, ArrowUpRight, Menu, Sprout } from 'lucide-react'
 import SearchDialog from '@/components/SearchDialog'
+import MetaPixel from '@/components/MetaPixel.astro'
 
 interface Props {
   title?: string; description?: string; image?: string; brand?: string; logo?: string
@@ -45,8 +46,10 @@ const links = [
     <meta property="og:description" content={description} />
     {socialImage && <meta property="og:image" content={socialImage} />}
     <title>{title}</title>
+    <MetaPixel part="head" />
   </head>
   <body>
+    <MetaPixel part="body" />
     <a class="skip-link" href="#main-content">Lewati ke konten</a>
     <header class="site-header" data-pagefind-ignore>
       <div class="shell header-inner">

@@ -1,10 +1,12 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {PinIcon} from '@sanity/icons/Pin'
+import {parseCoordinates} from '../../shared/siteInputs'
 import {galleryMembers} from './objects'
+import {editableFields} from './editableFields'
 
-export default defineType({
+const schema = defineType({
   name: 'project',
-  title: 'Proyek / perumahan',
+  title: 'Lokasi kawasan',
   type: 'document',
   icon: PinIcon,
   fields: [
@@ -57,6 +59,20 @@ export default defineType({
     defineField({name: 'province', title: 'Provinsi', type: 'string'}),
     defineField({name: 'location', title: 'Koordinat lokasi', type: 'geopoint'}),
     defineField({
+      name: 'coordinates',
+      title: 'Koordinat Google Maps',
+      type: 'string',
+      description:
+        'Klik kanan pada titik di Google Maps, klik angka koordinat untuk menyalinnya, lalu tempel di sini. Contoh: -6.3587665, 106.5565657.',
+      validation: (rule) =>
+        rule.custom(
+          (value) =>
+            !value ||
+            !!parseCoordinates(value) ||
+            'Masukkan latitude dan longitude yang dipisahkan koma.',
+        ),
+    }),
+    defineField({
       name: 'mapUrl',
       title: 'Tautan Google Maps',
       type: 'url',
@@ -67,10 +83,17 @@ export default defineType({
       name: 'mapEmbedUrl',
       title: 'Peta interaktif Google Maps',
       type: 'url',
-      description: 'Di Google Maps, pilih Bagikan → Sematkan peta, lalu salin hanya URL dari atribut src.',
-      validation: (rule) => rule.uri({scheme: ['https']}).custom((value) =>
-        !value || /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(value) ||
-        'Gunakan URL sematan dari Google Maps.'),
+      description:
+        'Di Google Maps, pilih Bagikan → Sematkan peta, lalu salin hanya URL dari atribut src.',
+      validation: (rule) =>
+        rule
+          .uri({scheme: ['https']})
+          .custom(
+            (value) =>
+              !value ||
+              /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(value) ||
+              'Gunakan URL sematan dari Google Maps.',
+          ),
     }),
     defineField({
       name: 'amenities',
@@ -136,3 +159,8 @@ export default defineType({
   ],
   preview: {select: {title: 'title', subtitle: 'city', media: 'coverImage'}},
 })
+
+export default {
+  ...schema,
+  fields: editableFields(schema.fields, ['coordinates']),
+}

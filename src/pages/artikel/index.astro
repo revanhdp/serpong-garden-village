@@ -1,8 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro'
 import MediaView from '@/components/MediaView.astro'
-import { getArticles } from '@/lib/content'
-const articles = await getArticles()
+import { articles } from '@/lib/articles'
 ---
 <Layout title="Artikel | Serpong Garden Village" articles={articles.length > 0}>
   <section class="shell section">

@@ -1,17 +1,20 @@
-import { embedUrl, photoUrl, safeHref, videoFileUrl, type Unit } from './content'
+import { photoUrl, type UnitContent } from './content'
+
+export const brand = 'Serpong Garden Village'
+export const footerText = '© 2026 Serpong Garden Village · HIPILAND. Developed by PT Hakiki Persada Indah.'
 
 export const landingMedia = '/media/landing'
-export const daisyImages = [
+const daisyImages = [
   { src: `${landingMedia}/daisy-front.jpg`, alt: 'Tampak depan Daisy' },
   { src: `${landingMedia}/daisy-garden.jpg`, alt: 'Ilustrasi taman Daisy' },
   { src: `${landingMedia}/daisy-backyard.jpg`, alt: 'Ilustrasi halaman belakang Daisy' },
 ]
 
 const referenceUnits = [
-  { slug: 'cattleya', title: 'Cattleya', landArea: 60, buildingArea: 30, dimensions: '6 × 10', price: '300 Jutaan', installment: '2.3 jutaan' },
-  { slug: 'alexandra', title: 'Alexandra', landArea: 60, buildingArea: 30, dimensions: '6 × 10', price: '400 Jutaan', installment: '2.5 jutaan' },
-  { slug: 'laurent', title: 'Laurent', landArea: 72, buildingArea: 36, dimensions: '6 × 12', price: '500 Jutaan', installment: '2.9 jutaan' },
-  { slug: 'daisy', title: 'Daisy', landArea: 60, buildingArea: 30, dimensions: '6 × 10', price: '300 Jutaan', installment: '1.9 jutaan' },
+  { slug: 'cattleya', title: 'Cattleya', landArea: 60, buildingArea: 30, dimensions: '6 × 10', startingPrice: 300_000_000, priceNote: 'Cicilan 2.3 jutaan/bulan' },
+  { slug: 'alexandra', title: 'Alexandra', landArea: 60, buildingArea: 30, dimensions: '6 × 10', startingPrice: 400_000_000, priceNote: 'Cicilan 2.5 jutaan/bulan' },
+  { slug: 'laurent', title: 'Laurent', landArea: 72, buildingArea: 36, dimensions: '6 × 12', startingPrice: 500_000_000, priceNote: 'Cicilan 2.9 jutaan/bulan' },
+  { slug: 'daisy', title: 'Daisy', landArea: 60, buildingArea: 30, dimensions: '6 × 10', startingPrice: 300_000_000, priceNote: 'Cicilan 1.9 jutaan/bulan' },
 ]
 
 const standardDescription = 'Rumah modern dengan 2 kamar tidur, 1 kamar mandi, dan 1 carport'
@@ -20,7 +23,7 @@ const referenceDescriptions: Record<string, string> = {
   cattleya: `${standardDescription} di Serpong Garden Village.`,
   alexandra: mezzanineDescription,
   laurent: mezzanineDescription,
-  daisy: 'Rumah tumbuh untuk keluarga muda. Mulai dari versi compact, bisa berkembang sesuai kebutuhan keluarga.',
+  daisy: 'Daisy adalah rumah untuk keluarga muda di Serpong Garden Village, mulai harga terjangkau. Rumah modern dengan pilihan luas tanah beragam, desain modern, lokasi strategis, konsep rumah tumbuh, aman dan nyaman untuk kehidupan keluarga. Mulai dari versi compact, bisa tumbuh sesuai kebutuhan keluarga.',
 }
 
 const interiorImages = [
@@ -33,74 +36,69 @@ const interiorImages = [
   { src: `${landingMedia}/ruang-keluarga-tampak-atas.jpg`, caption: 'Ruang keluarga tampak atas' },
 ]
 
-export const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
-const number = new Intl.NumberFormat('id-ID')
+const idr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
+export function formatUnitPrice(price: number) {
+  return price % 1_000_000 === 0 ? `Rp${price / 1_000_000} juta` : idr.format(price)
+}
 
-export function landingUnits(published?: Unit[]) {
-  const entries = published
-    ? published.map((unit) => ({
-        slug: unit.slug,
-        title: unit.title,
-        unit,
-        reference: referenceUnits.find(({ slug }) => slug === unit.slug),
-      }))
-    : referenceUnits.map((reference) => ({
-        slug: reference.slug,
-        title: reference.title,
-        unit: undefined,
-        reference,
-      }))
+export function landingUnits(published: UnitContent[]) {
+  const local = referenceUnits.map((unit) => ({
+    ...unit, description: referenceDescriptions[unit.slug], bedrooms: 2, bathrooms: 1, carports: 1,
+  }))
+  const bySlug = new Map(published.map((unit) => [unit.slug, unit]))
+  const catalog: UnitContent[] = published.length
+    ? [...local.flatMap(({ slug }) => bySlug.get(slug) ?? []),
+        ...published.filter(({ slug }) => !local.some((unit) => unit.slug === slug))]
+    : local
 
-  return entries.map(({ slug, title, unit, reference }) => {
+  return catalog.map((unit) => {
+    const { slug } = unit
+    const reference = local.find((item) => item.slug === slug)
+    const title = unit.title?.trim() || reference?.title || slug
     const facade = {
-      src: photoUrl(unit?.coverImage, 1200) || `${landingMedia}/${reference ? `${reference.slug}-front` : 'hero'}.jpg`,
-      caption: unit?.coverImage?.alt || `Tampak depan ${title}`,
+      src: photoUrl(unit.coverImage, 1200) || `${landingMedia}/${reference ? `${slug}-front` : 'hero'}.jpg`,
+      alt: unit.coverImage?.alt || `Tampak depan ${title}`,
+      caption: unit.coverImage?.caption || unit.coverImage?.alt || `Tampak depan ${title}`,
     }
-    const publishedPlans = (unit?.floorPlans || []).flatMap((plan) => {
+    const plans = (unit.floorPlans ?? []).flatMap((plan) => {
       const src = photoUrl(plan, 1200)
-      return src ? [{ src, caption: plan.alt || `Denah ${title}` }] : []
+      const alt = plan.alt || `Denah ${title}`
+      return src ? [{ src, alt, caption: plan.caption || alt }] : []
     })
-    const plans = unit || !reference
-      ? publishedPlans
-      : [{ src: `${landingMedia}/${reference.slug}-plan.jpg`, caption: `Denah ${title}` }]
-
-    const dimensions = unit ?? reference
-    const landArea = dimensions?.landArea
-    const buildingArea = dimensions?.buildingArea
-    const price = unit
-      ? unit.startingPrice && (unit.startingPrice % 1_000_000 === 0
-        ? `${number.format(unit.startingPrice / 1_000_000)} Juta`
-        : IDR.format(unit.startingPrice))
-      : reference?.price
-    const galleryPhotos = unit?.gallery?.flatMap((item) => {
-      if (item._type !== 'contentImage') return []
+    const galleryPhotos = (unit.gallery ?? []).flatMap((item) => {
       const src = photoUrl(item, 1200)
-      return src ? [{ src, caption: item.caption || item.alt || title }] : []
+      const alt = item.alt || `Foto ${title}`
+      return src ? [{ src, alt, caption: item.caption || alt, kind: item.kind }] : []
     })
-    const photos = [
-      facade,
-      ...plans,
-      ...(unit ? galleryPhotos || [] : interiorImages),
-      ...(!unit && reference?.slug === 'daisy' ? daisyImages.slice(1).map(({ src, alt }) => ({
-        src, caption: alt,
-      })) : []),
+    const fallbackPhotos = [
+      ...interiorImages.map((photo) => ({ ...photo, alt: photo.caption })),
+      ...(slug === 'daisy' ? daisyImages.slice(1).map((photo) => ({ ...photo, caption: photo.alt })) : []),
     ]
+    const planLabel = `Denah ${title}`
+    const fallbackPlans = reference ? [{ src: `${landingMedia}/${slug}-plan.jpg`, alt: planLabel, caption: planLabel }] : []
+    const features = [
+      unit.bedrooms != null && `${unit.bedrooms} KT`,
+      unit.bathrooms != null && `${unit.bathrooms} KM`,
+      unit.floors != null && `${unit.floors} lantai`,
+      unit.carports != null && `${unit.carports} carport`,
+    ].filter(Boolean).join(' · ')
 
     return {
-      slug, title, facade, photos, landArea, buildingArea, price,
-      videos: unit?.gallery?.filter((item) =>
-        item._type === 'video' && (videoFileUrl(item) || embedUrl(item.url))) || [],
-      dimensions: dimensions?.dimensions,
-      installment: unit?.priceNote || (!unit && reference ? `Cicilan ${reference.installment}/bulan` : undefined),
-      brochure: safeHref(unit?.brochureUrl),
-      description: unit?.description,
-      cardDescription: unit ? unit.description : referenceDescriptions[slug],
-      specifications: unit?.specifications,
-      features: [
-        unit?.bedrooms != null && `${unit.bedrooms} KT`,
-        unit?.bathrooms != null && `${unit.bathrooms} KM`,
-        unit?.carports != null && `${unit.carports} carport`,
-      ].filter(Boolean).join(' · '),
+      ...unit,
+      title,
+      facade,
+      photos: [
+        facade,
+        ...(plans.length ? plans : fallbackPlans),
+        ...(galleryPhotos.length ? galleryPhotos : reference ? fallbackPhotos : []),
+      ],
+      galleryPhotos,
+      features,
     }
   })
+}
+
+export function daisyHighlights(units: ReturnType<typeof landingUnits>) {
+  const daisy = units.find(({ slug }) => slug === 'daisy')
+  return daisy ? [daisy.facade, ...daisyImages.slice(1)] : daisyImages
 }

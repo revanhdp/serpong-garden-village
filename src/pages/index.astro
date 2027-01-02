@@ -4,54 +4,47 @@ import '@fontsource-variable/manrope/wght.css'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import heroDisplayFont from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url'
-import LocationMap from '@/components/LocationMap.astro'
 import MediaView from '@/components/MediaView.astro'
+import MetaPixel from '@/components/MetaPixel.astro'
 import WhatsAppIcon from '@/components/WhatsAppIcon.astro'
-import { embedUrl, getHome, photoUrl, safeHref, videoFileUrl } from '@/lib/content'
-import { daisyImages, IDR, landingMedia, landingUnits } from '@/lib/landing'
+import { getSiteContent } from '@/lib/content'
+import { brand, daisyHighlights, footerText, formatUnitPrice, landingMedia, landingUnits } from '@/lib/landing'
+import { leadEndpoint, leadPurposes } from '../../shared/lead'
+import { parseCoordinates } from '../../shared/siteInputs'
 import '@/styles/landing.css'
 
-const { settings, home, project: firstProject, units: catalog } = await getHome()
-const project = home?.featuredProjects?.find(Boolean) || firstProject
-const featured = home?.featuredUnitTypes?.filter((unit) => unit?.slug) || []
-const published = featured.length ? featured : catalog.filter((unit) => !project || unit.projectId === project._id)
-const demo = !import.meta.env.SANITY_PROJECT_ID
-const units = landingUnits(demo ? undefined : published)
-const brand = settings?.siteName || 'Serpong Garden Village'
-const title = home?.seo?.metaTitle || settings?.seo?.metaTitle || 'Serpong Garden Village – Hunian Asri Idaman Keluarga'
-const description = home?.seo?.metaDescription || settings?.seo?.metaDescription ||
-  'Serpong Garden Village, hunian asri di Parung Panjang. Lihat tipe rumah, denah, promo KPR, masterplan, dan jadwalkan kunjungan.'
+const { settings, location, units: media, featuredVideo } = await getSiteContent()
+const units = landingUnits(media)
+const minPrice = Math.min(...units.flatMap(({ startingPrice }) => startingPrice && startingPrice > 0 ? [startingPrice] : []))
+const title = 'Serpong Garden Village – Hunian Asri Idaman Keluarga'
+const description = 'Serpong Garden Village, hunian asri di Parung Panjang. Lihat tipe rumah, denah, masterplan, dan jadwalkan kunjungan.'
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined
-const hero = photoUrl(home?.heroImage, 1920) || `${landingMedia}/hero.jpg`
-const logo = photoUrl(settings?.logo, 320) || `${landingMedia}/logo.png`
-const headline = home?.headline?.trim() || brand
-const masterplan = photoUrl(project?.sitePlan, 1600) || `${landingMedia}/masterplan.jpg`
-const masterplanLabel = project?.sitePlan?.alt || 'Masterplan Serpong Garden Village'
-const activePromos = home?.promotions || []
-const socialImage = photoUrl(home?.seo?.ogImage || settings?.seo?.ogImage, 1200, 630) || hero
-const ogImage = Astro.site || socialImage.startsWith('https://') ? new URL(socialImage, Astro.site).href : undefined
+const hero = `${landingMedia}/hero.jpg`
+const logo = `${landingMedia}/logo.png`
+const masterplan = `${landingMedia}/masterplan.jpg`
+const masterplanLabel = 'Masterplan Serpong Garden Village'
+const ogImage = Astro.site ? new URL(hero, Astro.site).href : undefined
 
 const number = settings?.whatsappNumber?.replace(/[+\s()-]/g, '')
 const whatsapp = number && /^[1-9]\d{7,14}$/.test(number) ? `https://wa.me/${number}` : undefined
-const visitMessage = settings?.whatsappMessage || 'Halo, saya ingin menjadwalkan visit ke Serpong Garden Village.'
-const whatsappLink = (message: string, fallback = '#kontak') =>
-  whatsapp ? `${whatsapp}?text=${encodeURIComponent(message)}` : fallback
+const visitMessage = 'Halo, saya ingin menjadwalkan visit ke Serpong Garden Village.'
+const whatsappLink = (message: string) =>
+  whatsapp ? `${whatsapp}?text=${encodeURIComponent(message)}` : '#kontak'
 const visitLink = whatsappLink(visitMessage)
 const chatTarget = whatsapp ? '_blank' : undefined
 
-const mapUrl = safeHref(project?.mapUrl || settings?.mapUrl) ||
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    project?.location ? `${project.location.lat},${project.location.lng}` : 'Serpong Garden Village Parung Panjang',
-  )}`
-const mapEmbedUrl = project?.mapEmbedUrl
-const hasMapEmbed = mapEmbedUrl && /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(mapEmbedUrl)
-const tourVideo = [home?.heroVideo, ...(home?.gallery || []), ...(project?.gallery || [])]
-  .find((item) => item?._type === 'video' && (videoFileUrl(item) || embedUrl(item.url)))
+const address = location?.address?.trim() || settings?.officeAddress?.trim() || 'Lumpang, Kec. Parung Panjang, Kab. Bogor, Jawa Barat 16360'
+const editedCoordinates = parseCoordinates(location?.coordinates)
+const coordinates = editedCoordinates ?? location?.location
+const mapQuery = encodeURIComponent(coordinates ? `${coordinates.lat},${coordinates.lng}` : `${brand} ${address}`)
+const legacyMapLink = [location?.mapUrl, settings?.mapUrl].find((url) => url && /^https:\/\/[^\s\\]+$/i.test(url))
+const mapUrl = (!editedCoordinates && legacyMapLink) || `https://www.google.com/maps/search/?api=1&query=${mapQuery}`
+const legacyEmbed = location?.mapEmbedUrl?.trim()
+const mapEmbedUrl = !editedCoordinates && legacyEmbed && /^https:\/\/www\.google\.com\/maps\/embed(?:\/v1\/[a-z]+)?\?/.test(legacyEmbed)
+  ? legacyEmbed
+  : `https://www.google.com/maps?q=${mapQuery}&output=embed`
+const city = location?.city?.trim() || 'Parung Panjang'
 
-const price = Math.min(...published.flatMap(({ startingPrice }) => startingPrice && startingPrice > 0 ? [startingPrice] : []))
-const heroPrice = Number.isFinite(price) ? (
-  price % 1_000_000 === 0 ? `Rp${new Intl.NumberFormat('id-ID').format(price / 1_000_000)} jutaan` : IDR.format(price)
-) : demo ? 'Rp300 jutaan' : 'Hubungi sales'
 const navigation = [
   { href: '#home', label: 'Home' },
   { href: '#tipe', label: 'Tipe & Harga' },
@@ -59,9 +52,9 @@ const navigation = [
   { href: '#video', label: 'Video' },
   { href: '#kontak', label: 'Kontak' },
 ]
-const footerNavigation = [...navigation.slice(0, 2), ...(units.length ? [{ href: '#denah', label: 'Denah' }] : []), navigation[2], navigation[4]]
-const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
-  name, travelTimeMinutes != null ? `${travelTimeMinutes} menit` : '',
+const footerNavigation = [...navigation.slice(0, 2), { href: '#denah', label: 'Denah' }, navigation[2], navigation[4]]
+const places = location?.nearbyPlaces?.map(({ name, travelTimeMinutes, distanceKm }) => [
+  name, travelTimeMinutes != null ? `${travelTimeMinutes} menit` : (distanceKm != null ? `${distanceKm} km` : ''),
 ]) ?? [
   ['Stasiun Parung Panjang', '5 menit'],
   ['Pasar Parung Panjang', '5 menit'],
@@ -91,8 +84,10 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+    <MetaPixel part="head" />
   </head>
   <body>
+    <MetaPixel part="body" />
     <a class="skip-link" href="#main-content">Lewati ke konten</a>
     <nav id="nv" aria-label="Navigasi utama" data-pagefind-ignore>
       <a href="#home" class="nlg"><img src={logo} alt={brand} /></a>
@@ -111,24 +106,13 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
         <div class="w hg">
           <div class="hc">
             <b class="hk">Harga Mulai</b>
-            <div class="hp">{heroPrice}</div>
-            {demo ? <>
-              <div class="hs">Cicilan KPR mulai 1 jt/bulan</div>
-              <ul>
-                <li>KPR Spesial bunga start 2%</li>
-                <li>Subsidi biaya KPR + BPHTB &amp; SHM*</li>
-                <li>Free Mezzanin &amp; Canopy</li>
-                <li>Free Digital Smart Door Lock</li>
-              </ul>
-            </> : home?.highlights?.length ? (
-              <ul>{home.highlights.map((item) => <li>{item.title}</li>)}</ul>
-            ) : null}
+            <div class="hp">{Number.isFinite(minPrice) ? formatUnitPrice(minPrice) : 'Tanya sales'}</div>
           </div>
           <div class="ht">
             <span class="hn">New Launch</span>
-            <h1>{headline === 'Serpong Garden Village' ? <>Serpong <em>Garden Village</em></> : headline}</h1>
+            <h1>Serpong <em>Garden Village</em></h1>
             <p class="hero-tagline">Hunian asri idaman keluarga</p>
-            <p class="hero-description">{home?.description || 'Kawasan hunian persembahan HIPILAND di Parung Panjang menghadirkan perpaduan lingkungan hijau, taman buah, dan fasilitas kawasan dalam suasana asri, aman, nyaman untuk kehidupan keluarga.'}</p>
+            <p class="hero-description">Kawasan hunian persembahan HIPILAND di Parung Panjang menghadirkan perpaduan lingkungan hijau, taman buah, dan fasilitas kawasan dalam suasana asri, aman, nyaman untuk kehidupan keluarga.</p>
           </div>
         </div>
       </header>
@@ -145,7 +129,7 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           </div>
           <div class="rv">
             <button class="stk" type="button" aria-label="Tampilkan foto Daisy berikutnya">
-              {daisyImages.map(({ src, alt }, index) => <img class={`p${index}`} {src} {alt} loading="lazy" />)}
+              {daisyHighlights(units).map(({ src, alt }, index) => <img class={`p${index}`} {src} {alt} loading="lazy" />)}
             </button>
           </div>
         </div>
@@ -159,36 +143,27 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
               <span class="tag">Tipe &amp; Harga</span>
               <h2 id="unit-catalog-title">Pilih rumah yang sesuai</h2>
             </div>
-            <p>{units.length === 4 ? 'Empat tipe pilihan dengan cicilan ringan.' : units.length ? 'Pilihan tipe rumah dengan cicilan ringan.' : 'Hubungi sales untuk informasi tipe yang tersedia.'}</p>
+            <p>Pilihan tipe rumah di Serpong Garden Village.</p>
           </div>
           <div class="unit-catalog-track" id="cards">
             {units.map((unit) => (
               <article class="unit-card" aria-labelledby={`tipe-${unit.slug}`}>
                 <div class="unit-card-photo">
-                  <img src={unit.facade.src} alt={unit.facade.caption} loading="lazy" decoding="async" draggable="false" />
+                  <img src={unit.facade.src} alt={unit.facade.alt} loading="lazy" decoding="async" draggable="false" />
                 </div>
                 <div class="unit-card-body">
                   <h3 id={`tipe-${unit.slug}`}>{unit.title}</h3>
-                  <p class="unit-card-location"><MapPin size={14} aria-hidden="true" /> {project?.title || brand}{project?.city ? `, ${project.city}` : !project ? ', Parung Panjang' : ''}</p>
-                  {unit.cardDescription && <div class="unit-card-description"><b>Deskripsi</b><p>{unit.cardDescription}</p></div>}
-                  {(unit.landArea != null || unit.buildingArea != null || unit.dimensions) && (
-                    <dl class="unit-card-specs">
-                      {unit.landArea != null && (
-                        <div><dt>Luas Tanah</dt><dd>{unit.landArea} m²</dd></div>
-                      )}
-                      {unit.buildingArea != null && (
-                        <div><dt>Bangunan</dt><dd>{unit.buildingArea} m²</dd></div>
-                      )}
-                      {unit.dimensions && (
-                        <div><dt>Dimensi</dt><dd>{unit.dimensions} m</dd></div>
-                      )}
-                    </dl>
-                  )}
+                  <p class="unit-card-location"><MapPin size={14} aria-hidden="true" /> {brand}, {city}</p>
+                  {unit.description && <div class="unit-card-description"><b>Deskripsi</b><p>{unit.description}</p></div>}
+                  <dl class="unit-card-specs">
+                    {unit.landArea != null && <div><dt>Luas Tanah</dt><dd>{unit.landArea} m²</dd></div>}
+                    {unit.buildingArea != null && <div><dt>Bangunan</dt><dd>{unit.buildingArea} m²</dd></div>}
+                    {unit.dimensions && <div><dt>Dimensi</dt><dd>{unit.dimensions} m</dd></div>}
+                  </dl>
                   <div class="unit-card-price">
                     <div>
-                      {unit.price && <span>Plafon</span>}
-                      <strong>{unit.price || 'Tanya harga'}</strong>
-                      {unit.installment && <p>{unit.installment}</p>}
+                      {unit.startingPrice ? <><span>Plafon</span><strong>{formatUnitPrice(unit.startingPrice)}</strong></> : <strong>Tanya harga</strong>}
+                      {unit.priceNote && <p>{unit.priceNote}</p>}
                     </div>
                     <a class="unit-card-detail" href={`#detail-${unit.slug}`} aria-label={`Cek detail tipe ${unit.title}`}>
                       Cek Detail <ArrowUpRight size={17} aria-hidden="true" />
@@ -210,7 +185,7 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
         </div>
       </section>
 
-      {units.length > 0 && <section id="denah">
+      <section id="denah">
         <span id="galeri" class="anchor-alias"></span>
         {units.map(({ slug }) => <span id={`detail-${slug}`} class="anchor-alias"></span>)}
         <div class="w">
@@ -226,62 +201,23 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           {units.map((unit, index) => (
             <div class="dn" id={`panel-${unit.slug}`} role="tabpanel" aria-labelledby={`tab-${unit.slug}`} hidden={index !== 0}>
               <div class="unit-gallery">
-                {unit.photos.map(({ src, caption }) => (
+                {unit.photos.map(({ src, alt, caption }) => (
                   <figure>
                     <a href={src} class="zoom" aria-label={`Perbesar ${caption}`}>
-                      <img {src} alt={caption} loading="lazy" />
+                      <img {src} {alt} loading="lazy" />
                     </a>
                     <figcaption>{caption}</figcaption>
                   </figure>
                 ))}
               </div>
-              {unit.videos.map((media) => <MediaView class="tour-video" {media} deferVideo />)}
-              {(unit.features || unit.description || unit.specifications || unit.brochure) && (
-                <div class="unit-notes">
-                  {unit.features && <p>{unit.features}</p>}
-                  {unit.description && <p>{unit.description}</p>}
-                  {unit.specifications && <p>{unit.specifications}</p>}
-                  {unit.brochure && <a class="btn" href={unit.brochure}>Lihat Brosur</a>}
-                </div>
-              )}
+              <div class="unit-notes">
+                {unit.features && <p>{unit.features}</p>}
+                {unit.specifications && <p>{unit.specifications}</p>}
+              </div>
             </div>
           ))}
         </div>
-      </section>}
-
-      {(demo || activePromos.length > 0) && <section class="bs" id="bonus">
-        <div class="w">
-          <span class="be tag">Promo &amp; Bonus</span>
-          <h2 class="bh">Promo spesial untuk pembeli</h2>
-          {!demo ? (
-            <div class="bg3 rv">
-              {activePromos.map((promo) => (
-                <div class="bc">
-                  <h3>{promo.title}</h3>
-                  <p>{promo.description}</p>
-                  {promo.terms && <small>{promo.terms}</small>}
-                  {safeHref(promo.callToAction?.href) && <a href={safeHref(promo.callToAction?.href)}>{promo.callToAction?.label}</a>}
-                </div>
-              ))}
-            </div>
-          ) : <>
-            <div class="bg3 rv">
-              <div class="bc"><h3>FREE DP 5%</h3><p>Promo untuk semua tipe rumah</p></div>
-              <div class="bc"><h3>Free AC &amp; Kanopi</h3><p>Promo untuk semua tipe rumah</p></div>
-              <div class="bc"><h3>Subsidi biaya akad</h3><p>Max 15 Juta, termasuk biaya surat-surat &amp; notaris</p></div>
-            </div>
-            <div class="br on rv">
-              <div class="bl">Cluster Bougenville</div>
-              <div><b>Free Mezzanine, Smart Doorlock &amp; Kompor Induksi</b><p>Ditambah subsidi angsuran 6x max 2 Juta.</p></div>
-            </div>
-            <div class="br rv">
-              <div class="bl">Cluster Amaryllis &amp; Dahlia</div>
-              <div><b>Subsidi biaya sumur bor max 5 Juta</b><p>Ditambah subsidi angsuran 6x max 2 Juta.</p></div>
-            </div>
-          </>}
-          <p class="bf">*Syarat &amp; ketentuan berlaku.</p>
-        </div>
-      </section>}
+      </section>
 
       <section class="mp" id="lokasi">
         <span id="masterplan" class="anchor-alias"></span>
@@ -303,14 +239,13 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           </div>
           <div class="lc rv">
             <div class="lm">
-              {hasMapEmbed
-                ? <iframe class="map-embed" src={mapEmbedUrl} title={`Peta lokasi ${brand}`} loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                : <LocationMap />}
-              <a class="btn" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps</a>
+              <iframe class="map-embed" src={mapEmbedUrl} title={`Peta lokasi ${brand}`} loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
             </div>
             <div class="ll">
               <h3>Lokasi &amp; Akses</h3>
               <ul>{places.map(([label, time]) => <li><span>{label}</span><b>{time}</b></li>)}</ul>
+              <a class="btn" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps</a>
             </div>
           </div>
         </div>
@@ -320,9 +255,10 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
         <div class="w">
           <span class="tag">Video</span>
           <h2>Lihat langsung suasana kawasan</h2>
-          {tourVideo
-            ? <MediaView class="tour-video" media={tourVideo} deferVideo />
+          {featuredVideo
+            ? <MediaView class="tour-video" media={featuredVideo} />
             : <div class="vd"><p>Video tur belum tersedia.</p></div>}
+          <a class="btn" href="/galeri/">Buka galeri foto &amp; video</a>
         </div>
       </section>
 
@@ -331,8 +267,8 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           <span class="k1 tag">Hubungi Admin</span>
           <h2 class="k2">Minta Pricelist / Jadwalkan Survei / Konsultasi</h2>
           <p class="k3">Isi nama dan tipe rumah yang kamu mau</p>
-          <form class="kc rv" data-whatsapp={whatsapp} data-message={settings?.whatsappMessage}
-            data-email={settings?.email} data-pagefind-ignore>
+          <form class="kc rv" action={leadEndpoint} method="post" data-whatsapp={whatsapp}
+            aria-describedby="lead-notice" data-pagefind-ignore>
             <div class="kg">
               <div class="kf">
                 <label for="kn">Nama</label>
@@ -340,19 +276,17 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
               </div>
               <div class="kf">
                 <label for="kp">Tipe yang kamu mau</label>
-                <select id="kp" name="unit">{!units.length && <option value="">Konsultasi tipe rumah</option>}{units.map(({ slug, title }) => <option value={slug}>{title}</option>)}</select>
+                <select id="kp" name="unit">{units.map(({ slug, title }) => <option value={slug}>{title}</option>)}</select>
               </div>
               <div class="kf kw">
                 <label for="kk">Keperluan</label>
-                <select id="kk" name="purpose">
-                  <option>Minta Pricelist dan Promo Terbaru</option>
-                  <option>Jadwalkan Survei ke Show Unit</option>
-                  <option>Konsultasi dan Simulasi KPR</option>
-                </select>
+                <select id="kk" name="purpose">{leadPurposes.map((purpose) => <option>{purpose}</option>)}</select>
               </div>
             </div>
+            <p class="lead-notice" id="lead-notice">Nama, tipe rumah, dan keperluan disimpan untuk pendataan permintaan.</p>
             <button class="kb" type="submit">Kirim</button>
             <p class="form-status" role="status"></p>
+            <a class="lead-whatsapp" target="_blank" rel="noopener" hidden>Buka WhatsApp</a>
           </form>
         </div>
       </section>
@@ -380,23 +314,22 @@ const places = project?.nearbyPlaces?.map(({ name, travelTimeMinutes }) => [
           </div>
           <div>
             <h4>Hubungi Kami</h4>
-            <p class="fa">{brand}<br />{settings?.officeAddress || 'Lumpang, Kec. Parung Panjang, Kab. Bogor, Jawa Barat 16360'}</p>
+            <p class="fa">{brand}<br />{address}</p>
             <a class="fbtn" href={visitLink} target={chatTarget} rel="noopener"><WhatsAppIcon size={18} /> Chat WhatsApp</a>
             <a class="fm" href={mapUrl} target="_blank" rel="noopener">Buka di Google Maps ↗</a>
           </div>
         </div>
         <div class="fz">
-          <span>{settings?.footerText || '© 2026 Serpong Garden Village · HIPILAND. Developed by PT Hakiki Persada Indah.'}</span>
+          <span>{footerText}</span>
           <span>Gambar adalah ilustrasi. Harga, promo, dan ketersediaan dapat berubah. *S&amp;K berlaku.</span>
         </div>
       </div>
     </footer>
 
-    {whatsapp && (
-      <a class="wa" href={visitLink} target="_blank" rel="noopener" aria-label="Chat WhatsApp">
-        <WhatsAppIcon size={25} />
-      </a>
-    )}
+    <a class="wa" href={visitLink} target={chatTarget} rel="noopener"
+      aria-label={whatsapp ? 'Chat admin via WhatsApp' : 'Buka formulir kontak'} data-pagefind-ignore>
+      <WhatsAppIcon size={28} />
+    </a>
     <dialog id="lb" aria-label="Pratinjau gambar">
       <button type="button" aria-label="Tutup pratinjau">×</button>
       <img alt="" />

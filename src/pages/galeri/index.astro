@@ -3,31 +3,32 @@ import { ArrowLeft } from 'lucide-react'
 import BotanicalAccent from '@/components/BotanicalAccent.astro'
 import MediaView from '@/components/MediaView.astro'
 import Layout from '@/layouts/Layout.astro'
-import { getHome, photoUrl, safeHref } from '@/lib/content'
-import { selectGallery } from '@/lib/gallery'
+import { articles } from '@/lib/articles'
+import { getSiteContent, photoUrl, type Media } from '@/lib/content'
+import { brand, footerText, landingMedia, landingUnits } from '@/lib/landing'
 
-const { settings, home, project: firstProject, articles } = await getHome()
-const project = home?.featuredProjects?.find(Boolean) || firstProject
-const { items, featured, illustrative } = selectGallery(home?.gallery, project?.gallery, home?.heroVideo)
-const galleryPhotos = items.filter((item) => item._type === 'contentImage')
-const photos = galleryPhotos.filter((item) => item.kind !== 'construction')
-const progress = galleryPhotos.filter((item) => item.kind === 'construction')
-const videos = [...(featured ? [featured] : []), ...items.filter((item) => item._type === 'video')]
-const brand = settings?.siteName || 'Serpong Garden Village'
+const { units: media, videos } = await getSiteContent()
+const units = landingUnits(media)
+const galleryPhotos: Extract<Media, { _type: 'contentImage' }>[] = [
+  { _type: 'contentImage', src: `${landingMedia}/bougenville.jpg`, alt: 'Cluster Bougenville' },
+  ...units.flatMap((unit) => [
+    { _type: 'contentImage' as const, ...unit.facade },
+    ...unit.galleryPhotos.map((photo) => ({ _type: 'contentImage' as const, ...photo })),
+  ]),
+]
+const uniquePhotos = [...new Map(galleryPhotos.map((photo) => [photo.src, photo])).values()]
+const photos = uniquePhotos.filter((item) => item.kind !== 'construction')
+const progress = uniquePhotos.filter((item) => item.kind === 'construction')
 const title = `Galeri | ${brand}`
 const description = `Foto hunian, interior, dan video tur ${brand}.`
-const socialLinks = (settings?.socialLinks || []).flatMap((link) => {
-  const href = safeHref(link.href)
-  return href ? [{ ...link, href }] : []
-})
 const groups = [
   { id: 'foto', title: 'Foto hunian dan kawasan', items: photos },
   { id: 'progres', title: 'Progres pembangunan', items: progress },
-  { id: 'video', title: 'Video tur', items: videos },
+  { id: 'video', title: 'Video kawasan', items: videos },
 ].filter((group) => group.items.length > 0)
 ---
 
-<Layout {title} {description} {brand} image={photoUrl(photos[0] || settings?.seo?.ogImage, 1200, 630)} logo={photoUrl(settings?.logo, 260)} articles={articles.length > 0} footer={settings?.footerText} {socialLinks}>
+<Layout {title} {description} {brand} image={photoUrl(photos[0], 1200, 630)} logo={`${landingMedia}/logo.png`} articles={articles.length > 0} footer={footerText}>
   <div class="gallery-archive">
     <BotanicalAccent placement="top" />
     <BotanicalAccent side="start" />
@@ -35,13 +36,13 @@ const groups = [
       <header class="archive-heading">
         <a href="/" class="text-link"><ArrowLeft size={16} aria-hidden="true" /> Beranda</a>
         <h1>Galeri <em>hunian.</em></h1>
-        <p class="lead">{illustrative ? 'Foto ilustrasi hunian dan interior.' : 'Lihat interior, fasad, dan suasana kawasan.'}</p>
+        <p class="lead">Lihat interior, fasad, dan suasana kawasan.</p>
       </header>
       {groups.map((group) => (
         <section class="archive-group" aria-labelledby={group.id}>
           <h2 id={group.id}>{group.title}</h2>
           <div class:list={['archive-grid', { 'archive-grid-video': group.id === 'video' }]}>
-            {group.items.map((media) => <MediaView {media} width={1050} deferVideo />)}
+            {group.items.map((media) => <MediaView {media} width={1050} />)}
           </div>
         </section>
       ))}

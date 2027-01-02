@@ -4,9 +4,10 @@ import { PortableText } from '@portabletext/astro'
 import Layout from '@/layouts/Layout.astro'
 import MediaView from '@/components/MediaView.astro'
 import PortableMedia from '@/components/PortableMedia.astro'
-import { getArticles, photoUrl } from '@/lib/content'
+import { articles } from '@/lib/articles'
+import { photoUrl } from '@/lib/content'
 
-export const getStaticPaths = (async () => (await getArticles()).map((article) => ({
+export const getStaticPaths = (() => articles.map((article) => ({
   params: { slug: article.slug }, props: { article },
 }))) satisfies GetStaticPaths
 

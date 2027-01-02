@@ -376,7 +376,7 @@ nav ul a:hover {
 .tour-video {
   margin: clamp(20px, 3vw, 34px) 0 0;
 }
-.tour-video .media-video-stage,
+.tour-video .media-player,
 .tour-video video {
   overflow: hidden;
   border-radius: 24px;
@@ -390,19 +390,54 @@ footer {
 }
 .wa {
   position: fixed;
-  right: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   background: var(--chat);
   color: #fff;
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 1.6rem;
   text-decoration: none;
   box-shadow: 0 8px 24px #0005;
+}
+.wa:focus-visible {
+  outline: 2px solid #173329;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .wa:hover {
+    box-shadow: 0 12px 30px #17332940;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wa {
+    animation: whatsapp-appear 0.45s ease-out;
+    transition:
+      transform 0.22s ease-out,
+      box-shadow 0.22s ease-out;
+  }
+  @media (hover: hover) {
+    .wa:hover {
+      transform: translateY(-3px);
+    }
+  }
+  .wa:active {
+    transform: scale(0.94);
+    transition-duration: 0.1s;
+  }
+  @keyframes whatsapp-appear {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
 }
 .rv.reveal-ready {
   opacity: 0;
@@ -835,12 +870,7 @@ footer {
 .lm {
   position: relative;
   min-height: clamp(270px, 32vw, 370px);
-  border: 2px solid #7b8494;
-  border-radius: clamp(18px, 2.2vw, 28px) clamp(18px, 2.2vw, 28px)
-    clamp(18px, 2.2vw, 28px) clamp(18px, 2.2vw, 28px);
-  overflow: hidden;
 }
-.lm svg,
 .lm .map-embed {
   position: absolute;
   inset: 0;
@@ -848,10 +878,8 @@ footer {
   height: 100%;
   border: 0;
 }
-.lm .btn {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
+.ll .btn {
+  margin-top: 16px;
   font-size: 0.8rem;
   padding: 9px 16px;
 }
@@ -914,13 +942,6 @@ footer {
 }
 .ll li {
   align-items: center;
-}
-.lm {
-  border: 0;
-  box-shadow: inset 0 0 0 1px #1f5c4330;
-}
-.lm .btn {
-  box-shadow: 0 6px 16px #0003;
 }
 @media (max-width: 800px) {
   .mv {
@@ -1088,23 +1109,19 @@ footer {
     background-color 0.2s,
     border-color 0.2s;
 }
-.kb:hover {
+.kb:enabled:hover {
   background: var(--dk);
   border-color: var(--dk);
+}
+.kb:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 @media (max-width: 700px) {
   .kg {
     grid-template-columns: 1fr;
   }
 }
-.wa {
-  transition: 0.3s;
-}
-.wa:hover {
-  transform: scale(1.1);
-  box-shadow: 0 12px 30px #17332940;
-}
-
 .nlg {
   display: flex;
   align-items: center;
@@ -1325,6 +1342,16 @@ footer.ft {
 .form-status:not(:empty) {
   margin-top: 12px;
   color: var(--mu);
+}
+.lead-notice {
+  margin-top: 12px;
+  color: var(--mu);
+  font-size: 0.85rem;
+}
+.lead-whatsapp:not([hidden]) {
+  display: inline-block;
+  margin-top: 8px;
+  text-decoration: underline;
 }
 
 @media (max-width: 800px) {

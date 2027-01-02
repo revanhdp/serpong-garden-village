@@ -1,8 +1,8 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {HomeIcon} from '@sanity/icons/Home'
-import {galleryMembers} from './objects'
+import {editableFields} from './editableFields'
 
-export default defineType({
+const schema = defineType({
   name: 'unitType',
   title: 'Tipe unit',
   type: 'document',
@@ -27,8 +27,8 @@ export default defineType({
       to: [{type: 'project'}],
       validation: (rule) => rule.required(),
     }),
-    defineField({name: 'description', type: 'text', rows: 4}),
-    defineField({name: 'coverImage', type: 'contentImage', validation: (rule) => rule.required()}),
+    defineField({name: 'description', title: 'Deskripsi unit', type: 'text', rows: 4}),
+    defineField({name: 'coverImage', title: 'Foto fasad', type: 'contentImage'}),
     defineField({
       name: 'availability',
       title: 'Ketersediaan',
@@ -104,10 +104,10 @@ export default defineType({
     }),
     defineField({
       name: 'gallery',
-      title: 'Galeri, ilustrasi & video unit',
+      title: 'Galeri foto unit',
       type: 'array',
-      description: 'Tambah Foto untuk ilustrasi interior show unit. Isi caption dan atur urutan foto di sini.',
-      of: galleryMembers,
+      description: 'Tambah foto show unit dan atur urutan tampilnya.',
+      of: [defineArrayMember({type: 'contentImage'})],
     }),
     defineField({
       name: 'brochure',
@@ -120,3 +120,24 @@ export default defineType({
   ],
   preview: {select: {title: 'title', subtitle: 'project.title', media: 'coverImage'}},
 })
+
+export default {
+  ...schema,
+  fields: editableFields(schema.fields, [
+    'title',
+    'description',
+    'startingPrice',
+    'priceNote',
+    'landArea',
+    'buildingArea',
+    'dimensions',
+    'bedrooms',
+    'bathrooms',
+    'floors',
+    'carports',
+    'specifications',
+    'coverImage',
+    'floorPlans',
+    'gallery',
+  ]),
+}

@@ -1,4 +1,5 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
+import {getTikTokShortLink, getVideoEmbed} from '../../shared/siteInputs'
 import {ImageIcon} from '@sanity/icons/Image'
 import {PlayIcon} from '@sanity/icons/Play'
 import {LinkIcon} from '@sanity/icons/Link'
@@ -43,58 +44,73 @@ export const contentImage = defineType({
   preview: {select: {title: 'alt', subtitle: 'caption', media: 'asset'}},
 })
 
+function hasVideoUpload(file: unknown) {
+  if (!file || typeof file !== 'object' || !('asset' in file)) return false
+  const asset = file.asset
+  return !!(asset && typeof asset === 'object' && '_ref' in asset && asset._ref)
+}
+
 export const video = defineType({
   name: 'video',
   title: 'Video',
   type: 'object',
   icon: PlayIcon,
-  validation: (rule) => rule.custom((value) => {
-    if (!value) return true
-    const file = value.file
-    const hasFile = Boolean(file && typeof file === 'object' && 'asset' in file && file.asset)
-    return hasFile !== Boolean(value.url) || 'Isi salah satu sumber video: file atau tautan.'
-  }),
+  validation: (rule) =>
+    rule.custom((value) => {
+      if (!value) return true
+      return hasVideoUpload(value.file) || !!value.url || 'Unggah file video atau isi tautan video.'
+    }),
   fields: [
     defineField({name: 'title', type: 'string', validation: (rule) => rule.required()}),
     defineField({
       name: 'file',
-      title: 'Unggah video',
+      title: 'Unggah file video',
       type: 'file',
       options: {accept: 'video/mp4,video/webm'},
-      description: 'Pilih file MP4 atau WebM.',
+      description: 'Gunakan MP4 dengan codec H.264 atau WebM. File unggahan dipakai jika kedua sumber diisi.',
     }),
     defineField({
       name: 'url',
-      title: 'Tautan video',
+      title: 'Tautan video (opsional untuk unggahan)',
       type: 'url',
-      description: 'Masukkan URL video YouTube atau Vimeo jika menggunakan tautan.',
+      description:
+        'Boleh dikosongkan jika sudah unggah file. Video TikTok tampil sebagai kartu yang bisa diklik untuk diputar.',
       validation: (rule) =>
         rule
           .uri({scheme: ['https']})
-          .custom((value) => {
-            if (!value) return true
-            try {
-              const host = new URL(value).hostname.toLowerCase()
-              return (
-                [
-                  'youtube.com',
-                  'www.youtube.com',
-                  'm.youtube.com',
-                  'youtu.be',
-                  'vimeo.com',
-                  'www.vimeo.com',
-                  'player.vimeo.com',
-                ].includes(host) || 'Gunakan URL video YouTube atau Vimeo.'
-              )
-            } catch {
-              return 'URL video tidak valid.'
-            }
-          }),
+          .custom(
+            (value) =>
+              !value ||
+              !!getVideoEmbed(value) ||
+              !!getTikTokShortLink(value) ||
+              'Masukkan tautan langsung ke video dari salah satu platform yang didukung.',
+          ),
     }),
-    defineField({name: 'poster', title: 'Gambar sampul', type: 'contentImage'}),
+    defineField({
+      name: 'featured',
+      title: 'Tampilkan di beranda',
+      type: 'boolean',
+      hidden: ({document}) => document?._type !== 'homePage',
+    }),
+    defineField({
+      name: 'poster',
+      title: 'Gambar sampul',
+      type: 'contentImage',
+      hidden: ({parent}) => {
+        const embed = getVideoEmbed(parent?.url)
+        return Boolean(embed && !embed.url.startsWith('https://www.tiktok.com/')) && !hasVideoUpload(parent?.file)
+      },
+    }),
     defineField({name: 'caption', type: 'text', rows: 2}),
   ],
-  preview: {select: {title: 'title', subtitle: 'url', media: 'poster'}},
+  preview: {
+    select: {title: 'title', url: 'url', media: 'poster', featured: 'featured', file: 'file.asset._ref'},
+    prepare: ({title, url, media, featured, file}) => ({
+      title,
+      subtitle: featured ? 'Tampil di beranda' : file ? 'File unggahan' : url,
+      media,
+    }),
+  },
 })
 
 export const callToAction = defineType({
@@ -188,13 +204,14 @@ export const promotion = defineType({
       name: 'startsAt',
       title: 'Mulai berlaku',
       type: 'datetime',
-      validation: (rule) => rule.required(),
+      validation: (rule, context) => context?.hidden ? rule.skip() : rule.required(),
     }),
     defineField({
       name: 'endsAt',
       title: 'Berakhir',
       type: 'datetime',
-      validation: (rule) => rule.required().min(rule.valueOfField('startsAt')),
+      validation: (rule, context) =>
+        context?.hidden ? rule.skip() : rule.required().min(rule.valueOfField('startsAt')),
     }),
     defineField({name: 'callToAction', type: 'callToAction'}),
   ],
